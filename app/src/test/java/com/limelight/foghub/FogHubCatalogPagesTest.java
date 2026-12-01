@@ -9,6 +9,29 @@ import java.util.Map;
 import static org.junit.Assert.*;
 
 public class FogHubCatalogPagesTest {
+    @Test public void restoredControllerSelectionFollowsTheIdAndFallsBackIfRemoved() throws Exception {
+        FogHubCatalogPages pages = new FogHubCatalogPages();
+        pages.anchorRow = 1;
+        pages.focusedId = 5;
+        pages.top = 72;
+        pages.screenHeightDp = 680;
+        pages.focusedBookmark = true;
+        FogHubCatalogPages refreshed = pages.freshWindow();
+        refreshed.add(1, new JSONObject("{items:[{id:5},{id:3}],_meta:{currentPage:1,pageCount:1}}"));
+        assertEquals(0, refreshed.anchorIndex());
+        assertEquals(72, refreshed.topForScreen(680));
+        assertEquals(0, refreshed.topForScreen(400));
+        assertTrue(refreshed.focusedBookmark);
+        pages.add(1, new JSONObject("{items:[{id:3},{id:7}],_meta:{currentPage:1,pageCount:1}}"));
+        assertEquals(1, pages.anchorIndex());
+    }
+
+    @Test public void olderSavedPositionRestoresTheViewportWithoutRequestingControllerFocus() {
+        FogHubCatalogPages pages = new FogHubCatalogPages();
+        pages.restoreAnchor(new int[]{3, 4, -12});
+        assertArrayEquals(new int[]{3, 4, -12, 0, 0, 0}, pages.saveAnchor());
+    }
+
     @Test public void refreshWindowKeepsTheVisiblePcAndOffsetWhenTheProviderChangesOrder() throws Exception {
         FogHubCatalogPages old = new FogHubCatalogPages();
         old.addPcs(1, new JSONObject("{items:[{id:3},{id:5}],_meta:{currentPage:1,pageCount:1,totalCount:2}}"));

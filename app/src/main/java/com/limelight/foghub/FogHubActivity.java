@@ -109,6 +109,7 @@ public final class FogHubActivity extends Activity {
         }
         fields = findViewById(R.id.foghub_fields);
         scroll = findViewById(R.id.foghub_scroll);
+        scroll.setFocusable(false);
         if (!getIntent().getBooleanExtra(FOR_SIGN_IN, false)) {
             tabs = new FogHubTabs(this, tab -> {
                 if (tab != FogHubTabs.PROFILE) {
@@ -364,6 +365,9 @@ public final class FogHubActivity extends Activity {
     }
 
     void profile() {
+        View focused = getCurrentFocus();
+        Object focusTag = page == Page.PROFILE && focused != null && !focused.isInTouchMode()
+                && focused.getParent() == fields ? focused.getTag() : null;
         page(Page.PROFILE, null);
         if (user != null) {
             TextView name = new TextView(this, null, android.R.attr.textAppearanceLarge);
@@ -377,6 +381,10 @@ public final class FogHubActivity extends Activity {
         }
         button(R.string.foghub_refresh, refreshView::start);
         link(R.string.foghub_sign_out, () -> signOut(owner, null));
+        if (focusTag != null) {
+            View replacement = fields.findViewWithTag(focusTag);
+            if (replacement != null) replacement.requestFocus();
+        }
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -540,6 +548,7 @@ public final class FogHubActivity extends Activity {
             ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(
                     focused.getWindowToken(), 0);
         }
+        boolean enteringRoot = page != Page.LOGIN && page != Page.PROFILE;
         back = parent;
         page = next;
         forms.leave();
@@ -554,7 +563,9 @@ public final class FogHubActivity extends Activity {
         draftFields.clear();
         status.setVisibility(View.GONE);
         scroll.scrollTo(0, 0);
-        findViewById(R.id.foghub_content).requestFocus();
+        if (tabs != null && root && enteringRoot && !tabs.isInTouchMode()) {
+            tabs.getChildAt(FogHubTabs.PROFILE).requestFocus();
+        }
     }
 
     EditText field(int label, int inputType, String initial) {
@@ -668,6 +679,7 @@ public final class FogHubActivity extends Activity {
     private void addButton(Button button, int label, Runnable action) {
         button.setAllCaps(false);
         button.setText(label);
+        button.setTag(label);
         button.setOnClickListener(v -> action.run());
         fields.addView(button);
     }

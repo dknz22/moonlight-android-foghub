@@ -38,6 +38,7 @@ final class FogHubCatalogFilters {
         this.host = host;
         body = root.findViewById(R.id.foghub_filter_fields);
         scroll = root.findViewById(R.id.foghub_filter_scroll);
+        scroll.setFocusable(false);
         reset = root.findViewById(R.id.foghub_filter_reset);
         apply = root.findViewById(R.id.foghub_filter_apply);
         FogHubDisplay.primary(apply);
@@ -53,7 +54,7 @@ final class FogHubCatalogFilters {
         collection.setSelection(draft.getInt("mode", mode));
         reset.setOnClickListener(v -> { name.setText(""); collection.setSelection(0); });
         apply.setOnClickListener(v -> submit.accept(name.getText().toString(), collection.getSelectedItemPosition()));
-        restoreScroll(draft);
+        restorePosition(draft, name);
     }
 
     void computers(FogHubPcFilter filter, String regionName, Bundle draft, Runnable chooseRegion,
@@ -88,10 +89,11 @@ final class FogHubCatalogFilters {
             submit.accept(new FogHubPcFilter(regionId, (int) delay, kopeks, stars == null ? -1 : stars.doubleValue(),
                     FogHubPcFilter.Order.values()[order.getSelectedItemPosition()]));
         });
-        restoreScroll(draft);
+        restorePosition(draft, region);
     }
 
-    private void restoreScroll(Bundle draft) {
+    private void restorePosition(Bundle draft, View firstField) {
+        if (!firstField.isInTouchMode()) firstField.requestFocus();
         int y = draft.getInt("scroll");
         if (y != 0) scroll.post(() -> scroll.scrollTo(0, y));
     }

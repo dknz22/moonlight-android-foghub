@@ -2,7 +2,7 @@ package com.limelight.foghub;
 
 import android.content.Context;
 import android.graphics.Typeface;
-import android.util.TypedValue;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -22,9 +22,7 @@ final class FogHubTabs extends LinearLayout {
             int tab = i;
             LinearLayout cell = new LinearLayout(context);
             cell.setOrientation(VERTICAL);
-            TypedValue touch = new TypedValue();
-            context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, touch, true);
-            cell.setBackgroundResource(touch.resourceId);
+            cell.setBackgroundResource(R.drawable.foghub_navigation_item);
             cell.setGravity(Gravity.BOTTOM);
             cell.setFocusable(true);
             cell.setContentDescription(context.getText(LABELS[i]));
@@ -48,6 +46,7 @@ final class FogHubTabs extends LinearLayout {
         for (int i = 0; i < getChildCount(); i++) {
             LinearLayout cell = (LinearLayout) getChildAt(i);
             cell.setSelected(i == tab);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) cell.setFocusedByDefault(i == tab);
             cell.getChildAt(0).setAlpha(i == tab ? 1f : 0.75f);
             cell.getChildAt(1).setVisibility(i == tab ? VISIBLE : INVISIBLE);
         }

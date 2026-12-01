@@ -123,10 +123,10 @@ public final class FogHubCatalogActivity extends Activity {
         }
         LinearLayout root = new LinearLayout(this);
         root.setFitsSystemWindows(true);
-        root.setFocusableInTouchMode(true);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) root.setDefaultFocusHighlightEnabled(false);
         root.setOrientation(LinearLayout.VERTICAL);
         tabs = new FogHubTabs(this, this::selectTab);
+        tabs.getChildAt(FogHubTabs.GAMES).setNextFocusDownId(android.R.id.list);
+        tabs.getChildAt(FogHubTabs.PCS).setNextFocusDownId(android.R.id.list);
         root.addView(tabs, -1, -2);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -154,7 +154,7 @@ public final class FogHubCatalogActivity extends Activity {
                 gameId = getIntent().getIntExtra("game", 0);
                 activeSessionId = getIntent().getBooleanExtra("active", false) ? getIntent().getLongExtra("session", 0) : 0;
                 loadQuote();
-            } else catalog.games();
+            } else catalog.openTab(true);
             return;
         }
         screen = Screen.valueOf(saved.getString("screen", Screen.BROWSE.name()));
@@ -188,19 +188,21 @@ public final class FogHubCatalogActivity extends Activity {
             catalog.leave();
             screen = Screen.PROFILE;
             startActivityForResult(new Intent(this, FogHubActivity.class), ACCOUNT);
-        } else if (tab == FogHubTabs.GAMES) {
-            catalog.games();
         } else {
-            catalog.pcs();
+            catalog.openTab(tab == FogHubTabs.GAMES);
         }
     }
 
-    void catalogPage(int title, boolean root, boolean gamesTab) {
+    View catalogPage(int title, boolean root, boolean gamesTab) {
         screen = Screen.BROWSE;
         setTitle(root ? R.string.foghub_name : title);
-        tabs.select(gamesTab ? FogHubTabs.GAMES : FogHubTabs.PCS);
+        int tab = gamesTab ? FogHubTabs.GAMES : FogHubTabs.PCS;
+        tabs.select(tab);
         tabs.setVisibility(root ? View.VISIBLE : View.GONE);
         content.removeAllViews();
+        View activeTab = root ? tabs.getChildAt(tab) : null;
+        if (activeTab != null && !activeTab.isInTouchMode()) activeTab.requestFocus();
+        return activeTab;
     }
 
     void read(Endpoint endpoint, Map<String, String> query, Consumer<JSONObject> done, Consumer<String> error) {
@@ -454,6 +456,8 @@ public final class FogHubCatalogActivity extends Activity {
 
     private void showQuote(JSONObject data, String token, boolean changed) {
         ScrollView previous = content.findViewById(R.id.foghub_quote_scroll);
+        View focused = content.findFocus();
+        int focusId = previous == null ? R.id.foghub_pc_bookmark : focused == null ? View.NO_ID : focused.getId();
         int offset = previous != null && refresh.isRefreshing() ? previous.getScrollY() : 0;
         JSONObject pc = data.optJSONObject("pc");
         JSONObject gameInfo = data.optJSONObject("game");
@@ -554,6 +558,8 @@ public final class FogHubCatalogActivity extends Activity {
             ScrollView scroll = panel.findViewById(R.id.foghub_quote_scroll);
             scroll.post(() -> scroll.scrollTo(0, offset));
         }
+        View target = focusId == View.NO_ID ? null : panel.findViewById(focusId);
+        if (target != null && target.isShown() && !target.isInTouchMode()) target.requestFocus();
         refresh.setAction(this::loadQuote);
     }
 

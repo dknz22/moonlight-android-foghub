@@ -34,8 +34,6 @@
             android:id="@+id/foghub_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:focusableInTouchMode="true"
-            android:defaultFocusHighlightEnabled="false"
             android:orientation="vertical"
             android:padding="20dp">
 
