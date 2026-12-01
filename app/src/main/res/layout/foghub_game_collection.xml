@@ -1,0 +1,4 @@
+<RadioButton xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/FogHubGenre"
+    android:singleLine="true"
+    android:nextFocusDown="@android:id/list" />

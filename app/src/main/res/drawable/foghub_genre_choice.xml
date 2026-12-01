@@ -3,6 +3,13 @@
     <ripple android:color="?android:attr/colorControlHighlight">
         <item>
             <selector>
+                <item android:state_focused="true">
+                    <shape>
+                        <corners android:radius="8dp" />
+                        <solid android:color="#3380CBC4" />
+                        <stroke android:width="2dp" android:color="?android:attr/colorAccent" />
+                    </shape>
+                </item>
                 <item android:state_checked="true">
                     <shape>
                         <corners android:radius="8dp" />

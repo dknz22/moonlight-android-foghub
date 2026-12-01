@@ -20,18 +20,17 @@ import com.limelight.R;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormatSymbols;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-/** Widgets and the editable draft of the catalog's current filter screen. */
+/** Widgets and the editable draft of the computer filters. */
 final class FogHubCatalogFilters {
     private final FogHubCatalogActivity host;
     private final LinearLayout body;
     private final ScrollView scroll;
     private final Button reset, apply;
-    private Spinner collection, order;
+    private Spinner order;
     private Button region;
-    private EditText name, ping, price, rating;
+    private EditText ping, price, rating;
     private int regionId;
 
     FogHubCatalogFilters(FogHubCatalogActivity host, View root) {
@@ -42,19 +41,6 @@ final class FogHubCatalogFilters {
         reset = root.findViewById(R.id.foghub_filter_reset);
         apply = root.findViewById(R.id.foghub_filter_apply);
         FogHubDisplay.primary(apply);
-    }
-
-    void games(String query, int mode, Bundle draft, int maxQuery, BiConsumer<String, Integer> submit) {
-        name = new EditText(host);
-        name.setSingleLine();
-        name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(maxQuery)});
-        field(R.string.foghub_catalog_any_name, name);
-        name.setText(draft.getString("query", query));
-        collection = choices(R.string.foghub_catalog_collection, host.getResources().getStringArray(R.array.foghub_game_modes));
-        collection.setSelection(draft.getInt("mode", mode));
-        reset.setOnClickListener(v -> { name.setText(""); collection.setSelection(0); });
-        apply.setOnClickListener(v -> submit.accept(name.getText().toString(), collection.getSelectedItemPosition()));
-        restorePosition(draft, name);
     }
 
     void computers(FogHubPcFilter filter, String regionName, Bundle draft, Runnable chooseRegion,
@@ -89,11 +75,7 @@ final class FogHubCatalogFilters {
             submit.accept(new FogHubPcFilter(regionId, (int) delay, kopeks, stars == null ? -1 : stars.doubleValue(),
                     FogHubPcFilter.Order.values()[order.getSelectedItemPosition()]));
         });
-        restorePosition(draft, region);
-    }
-
-    private void restorePosition(Bundle draft, View firstField) {
-        if (!firstField.isInTouchMode()) firstField.requestFocus();
+        if (!region.isInTouchMode()) region.requestFocus();
         int y = draft.getInt("scroll");
         if (y != 0) scroll.post(() -> scroll.scrollTo(0, y));
     }
@@ -176,17 +158,12 @@ final class FogHubCatalogFilters {
     Bundle save() {
         Bundle state = new Bundle();
         state.putInt("scroll", scroll.getScrollY());
-        if (collection != null) {
-            state.putInt("mode", collection.getSelectedItemPosition());
-            state.putString("query", name.getText().toString());
-        } else {
-            state.putInt("region", regionId);
-            state.putString("regionName", region.getText().toString());
-            state.putString("ping", ping.getText().toString());
-            state.putString("price", price.getText().toString());
-            state.putString("rating", rating.getText().toString());
-            state.putInt("order", order.getSelectedItemPosition());
-        }
+        state.putInt("region", regionId);
+        state.putString("regionName", region.getText().toString());
+        state.putString("ping", ping.getText().toString());
+        state.putString("price", price.getText().toString());
+        state.putString("rating", rating.getText().toString());
+        state.putInt("order", order.getSelectedItemPosition());
         return state;
     }
 }

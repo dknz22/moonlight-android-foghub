@@ -55,7 +55,13 @@ import static com.limelight.foghub.FogHubDisplay.row;
 import okhttp3.Call;
 
 public final class FogHubCatalogActivity extends Activity {
-    private enum Screen { BROWSE, PROFILE, SIGN_IN, QUOTE, CONNECTING, UNCERTAIN, ACTIVE, APPS }
+    enum Screen {
+        BROWSE, PROFILE, SIGN_IN, QUOTE, CONNECTING, UNCERTAIN, ACTIVE, APPS;
+
+        boolean needsNewQuoteOnAccountChange() {
+            return this != BROWSE && this != PROFILE && this != SIGN_IN;
+        }
+    }
     private static final int ACCOUNT = 1;
     private static final int FAVORITES = 2;
     private static final int CLOSE_RENTAL = 3;
@@ -91,6 +97,10 @@ public final class FogHubCatalogActivity extends Activity {
     private volatile int generation;
     private volatile Call reading;
     private FogHubConnection connection;
+
+    public static Intent forComputers(Context context) {
+        return new Intent(context, FogHubCatalogActivity.class).putExtra(FogHubActivity.SELECTED_TAB, FogHubTabs.PCS);
+    }
 
     static Intent forSession(Context context, int pcId, int gameId, long sessionId, boolean active, String owner) {
         return new Intent(context, FogHubCatalogActivity.class)
@@ -139,7 +149,7 @@ public final class FogHubCatalogActivity extends Activity {
             if (!sameHistoryOwner()) return;
             catalog.favoriteAccountChanged();
             if (selectionOwner != null && !TextUtils.equals(selectionOwner, session.revision())
-                    && screen != Screen.BROWSE && screen != Screen.PROFILE && screen != Screen.SIGN_IN) {
+                    && screen.needsNewQuoteOnAccountChange()) {
                 cancelRead();
                 releaseConnection();
                 clearSelection();
@@ -154,7 +164,10 @@ public final class FogHubCatalogActivity extends Activity {
                 gameId = getIntent().getIntExtra("game", 0);
                 activeSessionId = getIntent().getBooleanExtra("active", false) ? getIntent().getLongExtra("session", 0) : 0;
                 loadQuote();
-            } else catalog.openTab(true);
+            } else {
+                int tab = getIntent().getIntExtra(FogHubActivity.SELECTED_TAB, FogHubTabs.GAMES);
+                catalog.openTab(tab != FogHubTabs.PCS);
+            }
             return;
         }
         screen = Screen.valueOf(saved.getString("screen", Screen.BROWSE.name()));
@@ -172,7 +185,7 @@ public final class FogHubCatalogActivity extends Activity {
         signInForStatus = saved.getBoolean("signInForStatus");
         if (!fromHistory() && !TextUtils.equals(selectionOwner, session.revision())) {
             clearSelection();
-            if (screen != Screen.BROWSE && screen != Screen.PROFILE) screen = Screen.QUOTE;
+            if (screen.needsNewQuoteOnAccountChange()) screen = Screen.QUOTE;
         }
         if (!openingClose && (screen == Screen.QUOTE || screen == Screen.ACTIVE)) loadQuote();
         if (screen == Screen.CONNECTING || screen == Screen.UNCERTAIN) beginRecovery();
@@ -180,6 +193,10 @@ public final class FogHubCatalogActivity extends Activity {
 
     int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    boolean signedIn() {
+        return session.revision() != null;
     }
 
     private void selectTab(int tab) {
@@ -447,7 +464,7 @@ public final class FogHubCatalogActivity extends Activity {
     private void updatePc(JSONObject pc) {
         if (pc == null || pc.optInt("id") != pcId) return;
         pcName = FogHubDisplay.text(pc, "name");
-        pcStatus = FogHubDisplay.text(pc, "status_text");
+        pcStatus = FogHubDisplay.pcStatus(this, pc);
     }
 
     private String selectedName() {

@@ -35,7 +35,7 @@ final class FogHubPcFilter {
     }
 
     FogHubCatalogPages.Query query(Regions regions, int page) {
-        FogHubCatalogPages.Query query = FogHubCatalogPages.computers(regions.endpoint, regions.gameId, region, page);
+        FogHubCatalogPages.Query query = regions.computers(region, page);
         if (needsAll()) query.parameters.put("per-page", "100");
         if (order != Order.FOGHUB) query.parameters.put("sort", "id");
         return query;
@@ -171,19 +171,31 @@ final class FogHubPcFilter {
         }
     }
 
-    /** The unfiltered region choices for one PC collection and optional game. */
+    /** Region choices for the current collection, game and PC name, before applying a region. */
     static final class Regions {
         private static final long MAX_AGE_MS = 60_000;
         final FogHubApi.Endpoint endpoint;
         final int gameId;
+        final String name;
         private final LinkedHashMap<Integer, String> labels = new LinkedHashMap<>();
         private LinkedHashSet<Integer> available;
         private Source scan;
         private long updatedAt;
 
         Regions(FogHubApi.Endpoint endpoint, int gameId) {
+            this(endpoint, gameId, "");
+        }
+
+        Regions(FogHubApi.Endpoint endpoint, int gameId, String name) {
             this.endpoint = endpoint;
             this.gameId = gameId;
+            this.name = name.trim();
+        }
+
+        private FogHubCatalogPages.Query computers(int region, int page) {
+            FogHubCatalogPages.Query query = FogHubCatalogPages.computers(endpoint, gameId, region, page);
+            if (!name.isEmpty()) query.parameters.put("name", name);
+            return query;
         }
 
         void onPcPage(FogHubPcFilter filter, FogHubCatalogPages rows, Source source, long now) {
@@ -202,7 +214,7 @@ final class FogHubPcFilter {
                 scan = new Source(false);
                 updatedAt = now;
             }
-            FogHubCatalogPages.Query query = FogHubCatalogPages.computers(endpoint, gameId, 0, scan.next);
+            FogHubCatalogPages.Query query = computers(0, scan.next);
             query.parameters.put("fields", "id,region,region_name");
             query.parameters.put("per-page", "100");
             query.parameters.put("sort", "id");

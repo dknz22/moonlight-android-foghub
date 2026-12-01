@@ -2,15 +2,12 @@ package com.limelight.foghub;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
-import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.InputFilter;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -21,7 +18,6 @@ import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -42,15 +38,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.function.Consumer;
 
+import static com.limelight.foghub.FogHubDisplay.setOptional;
 import static com.limelight.foghub.FogHubDisplay.text;
 
 final class FogHubCatalog {
-    private enum Page { GAMES, GAME, PCS, GAME_FILTERS, PC_FILTERS }
-    private static final int MAX_QUERY = 256;
-    private static final int[] GENRES = {0, 4, 6};
-    private static final int[] GENRE_BUTTONS = {R.id.foghub_genre_all, R.id.foghub_genre_rpg, R.id.foghub_genre_racing};
-    private static final int[] GENRE_LABELS = {R.string.foghub_all_games, R.string.foghub_rpg, R.string.foghub_racing};
+    private enum Page { GAMES, GAME, PCS, PC_LIBRARY, PC_FILTERS }
+    static final int MAX_QUERY = 256;
 
     private final FogHubCatalogActivity host;
     private final FogHubArtwork artwork = new FogHubArtwork();
@@ -68,8 +63,8 @@ final class FogHubCatalog {
     private FogHubCatalogPages priorRows;
     private FogHubPcFilter.Source pcSource;
     private FogHubCatalogFilters editor;
+    private FogHubPcLibrary library;
     private Bundle filterDraft;
-    private ImageButton filterButton;
     private JSONObject game;
     private ListView list;
     private View focusOnListEntry;
@@ -90,6 +85,7 @@ final class FogHubCatalog {
 
     void openTab(boolean games) {
         leave();
+        library = null;
         regionOpen = false;
         if (!games) changePcGame(0);
         clearGame();
@@ -100,13 +96,14 @@ final class FogHubCatalog {
 
     private void changePcGame(int id) {
         if (id == regions.gameId) return;
-        resetPcData(regions.endpoint, id, null);
+        resetPcData(regions.endpoint, id, "", null);
         pcFilter = FogHubPcFilter.NONE;
         filterDraft = null;
     }
 
-    private void resetPcData(Endpoint endpoint, int gameId, String selectedRegionName) {
-        regions = new FogHubPcFilter.Regions(endpoint, gameId);
+    private void resetPcData(Endpoint endpoint, int gameId, String name, String selectedRegionName) {
+        cancelDebounce();
+        regions = new FogHubPcFilter.Regions(endpoint, gameId, name);
         regions.rememberLabel(pcFilter.region, selectedRegionName);
         pcRows = new FogHubCatalogPages();
         pcSource = null;
@@ -143,7 +140,7 @@ final class FogHubCatalog {
         boolean showing = (page == Page.PCS || page == Page.PC_FILTERS) && (list != null || editor != null || notice != null);
         if (showing) leave();
         FogHubCatalogPages previous = pcRows;
-        resetPcData(Endpoint.FAVORITE_PCS, regions.gameId, keepRegionName ? regions.label(pcFilter.region) : null);
+        resetPcData(Endpoint.FAVORITE_PCS, regions.gameId, regions.name, keepRegionName ? regions.label(pcFilter.region) : null);
         pcRows.anchorPage = previous.anchorPage;
         pcRows.anchorRow = previous.anchorRow;
         pcRows.top = previous.top;
@@ -166,10 +163,16 @@ final class FogHubCatalog {
     }
 
     private void showPage() {
+        if (page == Page.PC_LIBRARY) {
+            host.catalogPage(R.string.foghub_pcs, false, false);
+            int pcId = library.pcId;
+            library.show(host.signedIn(), () -> host.playInfo(pcId, gameId));
+            return;
+        }
         host.refresh.setAction(page == Page.GAMES || page == Page.GAME || page == Page.PCS && favoriteLogin == null
                 ? this::manualRefresh : null);
-        if (page == Page.PC_FILTERS || page == Page.GAME_FILTERS) {
-            editFilters();
+        if (page == Page.PC_FILTERS) {
+            editPcFilters();
             return;
         }
         if (page == Page.GAME) {
@@ -226,7 +229,8 @@ final class FogHubCatalog {
             if (pcRows.updatePcStatus(id, pc)) {
                 adapter.notifyDataSetChanged();
                 // The detail endpoint cannot confirm favorite/game membership or the provider's new rank.
-                if (previous == pc.optInt("status") && regions.endpoint == Endpoint.PCS && gameId == 0 && !pcFilter.active()) {
+                if (previous == pc.optInt("status") && regions.endpoint == Endpoint.PCS
+                        && gameId == 0 && regions.name.isEmpty() && !pcFilter.active()) {
                     changedPcs.remove(id);
                     showRows(false);
                     return;
@@ -245,21 +249,52 @@ final class FogHubCatalog {
 
     private void gameFilters() {
         View filters = add(R.layout.foghub_catalog_game_filters);
-        bindFilterButton(filters);
-        search = filters.findViewById(R.id.foghub_catalog_search);
-        limitSearchInput(search);
-        search.setQuery(query, false);
-        search.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-            @Override public boolean onQueryTextChange(String value) {
-                boolean changed = !query.trim().equals(value.trim());
-                query = value;
-                if (changed) {
-                    markFiltered();
-                    resetGames(true);
-                }
+        bindSearch(filters.findViewById(R.id.foghub_catalog_search), query, value -> {
+            boolean changed = !query.trim().equals(value.trim());
+            query = value;
+            if (changed) resetRows(true);
+        });
+        RadioGroup group = filters.findViewById(R.id.foghub_genres);
+        for (String label : host.getResources().getStringArray(R.array.foghub_game_modes)) {
+            RadioButton button = (RadioButton) host.getLayoutInflater().inflate(R.layout.foghub_game_collection, group, false);
+            button.setText(label);
+            button.setContentDescription(label);
+            button.setOnCheckedChangeListener((choice, checked) -> {
+                choice.setText(checked ? host.getString(R.string.foghub_filter_selected, label) : label);
+                if (checked) choice.post(() -> revealCollection(choice));
+            });
+            group.addView(button);
+        }
+        group.check(group.getChildAt(mode).getId());
+        group.setOnCheckedChangeListener((g, id) -> {
+            mode = g.indexOfChild(g.findViewById(id));
+            hideKeyboard();
+            resetRows(false);
+        });
+        filters.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left < oldRight - oldLeft) {
+                View focused = group.getFocusedChild();
+                revealCollection(focused != null ? focused : group.getChildAt(mode));
+            }
+        });
+    }
+
+    private static void revealCollection(View choice) {
+        Rect bounds = new Rect();
+        choice.getDrawingRect(bounds);
+        choice.requestRectangleOnScreen(bounds, true);
+    }
+
+    private void bindSearch(SearchView field, String value, Consumer<String> changed) {
+        search = field;
+        limitSearchInput(field);
+        field.setQuery(value, false);
+        field.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+            @Override public boolean onQueryTextChange(String input) {
+                changed.accept(input);
                 return true;
             }
-            @Override public boolean onQueryTextSubmit(String value) {
+            @Override public boolean onQueryTextSubmit(String input) {
                 if (debounce != null) {
                     cancelDebounce();
                     loadPage(1);
@@ -268,26 +303,9 @@ final class FogHubCatalog {
                 return true;
             }
         });
-        RadioGroup group = filters.findViewById(R.id.foghub_genres);
-        for (int i = 0; i < GENRES.length; i++) {
-            if (GENRES[i] == mode) group.check(GENRE_BUTTONS[i]);
-        }
-        labelGenres(group);
-        group.setOnCheckedChangeListener((g, checked) -> {
-            for (int i = 0; i < GENRES.length; i++) {
-                if (GENRE_BUTTONS[i] == checked && GENRES[i] != mode) {
-                    mode = GENRES[i];
-                    labelGenres(g);
-                    markFiltered();
-                    hideKeyboard();
-                    resetGames(false);
-                    break;
-                }
-            }
-        });
     }
 
-    private void limitSearchInput(View view) {
+    static void limitSearchInput(View view) {
         if (view instanceof EditText) {
             EditText field = (EditText) view;
             InputFilter[] filters = Arrays.copyOf(field.getFilters(), field.getFilters().length + 1);
@@ -296,24 +314,6 @@ final class FogHubCatalog {
         } else if (view instanceof ViewGroup) {
             ViewGroup parent = (ViewGroup) view;
             for (int i = 0; i < parent.getChildCount(); i++) limitSearchInput(parent.getChildAt(i));
-        }
-    }
-
-    private void labelGenres(RadioGroup group) {
-        RadioButton extra = group.findViewById(R.id.foghub_genre_extra);
-        boolean other = mode != 0 && mode != 4 && mode != 6;
-        extra.setVisibility(other ? View.VISIBLE : View.GONE);
-        if (other) {
-            String label = host.getResources().getStringArray(R.array.foghub_game_modes)[mode];
-            extra.setText(host.getString(R.string.foghub_filter_selected, label));
-            extra.setContentDescription(label);
-            group.check(extra.getId());
-        }
-        for (int i = 0; i < GENRES.length; i++) {
-            RadioButton button = group.findViewById(GENRE_BUTTONS[i]);
-            String label = host.getString(GENRE_LABELS[i]);
-            button.setText(mode == GENRES[i] ? host.getString(R.string.foghub_filter_selected, label) : label);
-            button.setContentDescription(label);
         }
     }
 
@@ -328,6 +328,12 @@ final class FogHubCatalog {
 
     private void pcFilters() {
         View filters = add(R.layout.foghub_catalog_pc_filters);
+        bindSearch(filters.findViewById(R.id.foghub_pc_search), regions.name, value -> {
+            if (regions.name.equals(value.trim())) return;
+            resetPcData(regions.endpoint, gameId, value, regions.label(pcFilter.region));
+            updatePcFilter();
+            resetRows(true);
+        });
         View selected = filters.findViewById(R.id.foghub_selected_game);
         if (gameId > 0) {
             ((TextView) selected.findViewById(R.id.foghub_row_name)).setText(gameName);
@@ -342,7 +348,7 @@ final class FogHubCatalog {
             if (regions.endpoint == endpoint) return;
             host.cancelRead();
             discardIncoming();
-            resetPcData(endpoint, gameId, regions.label(pcFilter.region));
+            resetPcData(endpoint, gameId, regions.name, regions.label(pcFilter.region));
             host.refresh.setAction(this::manualRefresh);
             updatePcFilter();
             host.invalidateOptionsMenu();
@@ -358,6 +364,7 @@ final class FogHubCatalog {
 
     private void updatePcFilter() {
         if (regionButton == null) return;
+        search.setVisibility(favoriteLogin == null ? View.VISIBLE : View.GONE);
         regionButton.setEnabled(favoriteLogin == null);
         regionButton.setText(regionLabel(pcFilter.region));
         count.setVisibility(pcRows.total < 0 ? View.GONE : View.VISIBLE);
@@ -374,6 +381,7 @@ final class FogHubCatalog {
 
     private void chooseRegion() {
         if (regionDialog != null) return;
+        cancelDebounce();
         if (page == Page.PCS && host.refresh.isBusy()) {
             host.cancelRead();
             discardIncoming();
@@ -454,12 +462,6 @@ final class FogHubCatalog {
         } else host.refresh.setBusy(false);
     }
 
-    private void bindFilterButton(View filters) {
-        filterButton = filters.findViewById(R.id.foghub_open_filters);
-        markFiltered();
-        filterButton.setOnClickListener(v -> openFilters());
-    }
-
     void addPcMenu(Menu menu) {
         if (page != Page.PCS || list == null || favoriteLogin != null) return;
         MenuItem item = menu.add(Menu.NONE, R.id.foghub_open_filters, Menu.NONE,
@@ -467,50 +469,36 @@ final class FogHubCatalog {
         item.setIcon(R.drawable.ic_foghub_filters);
         if (pcFilter.active()) item.getIcon().mutate().setTint(FogHubDisplay.accent(host));
         item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-        item.setOnMenuItemClickListener(it -> { openFilters(); return true; });
+        item.setOnMenuItemClickListener(it -> { openPcFilters(); return true; });
     }
 
-    private void openFilters() {
+    private void openPcFilters() {
         leave();
         regionOpen = false;
-        page = page == Page.GAMES ? Page.GAME_FILTERS : Page.PC_FILTERS;
+        page = Page.PC_FILTERS;
         filterDraft = null;
         showPage();
     }
 
-    private void markFiltered() {
-        boolean active = mode != 0 || !query.trim().isEmpty();
-        if (active) filterButton.setColorFilter(FogHubDisplay.accent(host));
-        else filterButton.clearColorFilter();
-        filterButton.setContentDescription(host.getString(active ? R.string.foghub_catalog_filter_active : R.string.foghub_filters));
-    }
-
-    private void editFilters() {
-        boolean games = page == Page.GAME_FILTERS;
-        host.catalogPage(games ? R.string.foghub_catalog_game_filters : R.string.foghub_catalog_pc_filters, false, games);
-        if (!games && favoriteLogin != null) {
+    private void editPcFilters() {
+        host.catalogPage(R.string.foghub_catalog_pc_filters, false, false);
+        if (favoriteLogin != null) {
             addNotice();
             showFavoriteSignIn();
             return;
         }
         editor = new FogHubCatalogFilters(host, add(R.layout.foghub_catalog_filters_form));
         Bundle draft = filterDraft == null ? Bundle.EMPTY : filterDraft;
-        if (games) {
-            editor.games(query, mode, draft, MAX_QUERY, this::applyGames);
-        } else {
-            editor.computers(pcFilter, regionLabel(draft.getInt("region", pcFilter.region)),
-                    draft, this::chooseRegion, this::applyPc);
-            if (regionOpen) chooseRegion();
-        }
+        editor.computers(pcFilter, regionLabel(draft.getInt("region", pcFilter.region)),
+                draft, this::chooseRegion, this::applyPc);
+        if (regionOpen) chooseRegion();
     }
 
-    private void applyGames(String name, int collection) {
+    private void resetGameFilters() {
         leave();
-        if (!query.equals(name) || mode != collection) gameRows = new FogHubCatalogPages();
-        query = name;
-        mode = collection;
-        filterDraft = null;
-        page = Page.GAMES;
+        gameRows = new FogHubCatalogPages();
+        query = "";
+        mode = 0;
         showPage();
     }
 
@@ -633,14 +621,16 @@ final class FogHubCatalog {
         list.setAdapter(adapter);
     }
 
-    private void resetGames(boolean delay) {
+    private void resetRows(boolean delay) {
         cancelDebounce();
         host.cancelRead();
         discardIncoming();
         host.refresh.setAction(this::manualRefresh);
         host.refresh.setBusy(true);
-        artwork.cancelAll();
-        gameRows = new FogHubCatalogPages();
+        if (page == Page.GAMES) {
+            artwork.cancelAll();
+            gameRows = new FogHubCatalogPages();
+        }
         bindAdapter();
         status(null, null);
         if (delay) {
@@ -789,14 +779,20 @@ final class FogHubCatalog {
     private void selectionError(String error) {
         boolean replacing = incoming != null;
         readError(error, this::loadSelection);
-        if (!replacing) noticeButton(android.R.string.cancel, this::cancelSelection);
+        if (!replacing && priorRows != null) noticeButton(android.R.string.cancel, this::cancelSelection);
     }
 
     private void cancelSelection() {
+        if (priorRows == null) {
+            host.cancelRead();
+            pcSource = null;
+            readError(host.getString(R.string.foghub_catalog_load_cancelled), () -> loadPage(1));
+            return;
+        }
         leave();
         pcSource = null;
-        pcFilter = priorFilter == null ? FogHubPcFilter.NONE : priorFilter;
-        pcRows = priorRows == null ? new FogHubCatalogPages() : priorRows;
+        pcFilter = priorFilter;
+        pcRows = priorRows;
         priorFilter = null;
         priorRows = null;
         showPage();
@@ -804,13 +800,14 @@ final class FogHubCatalog {
 
     private void showRows(boolean restorePosition) {
         FogHubCatalogPages data = rows();
-        int emptyMessage = page == Page.GAMES ? R.string.foghub_games_empty : regions.endpoint == Endpoint.FAVORITE_PCS
+        boolean unsearchedFavorites = regions.endpoint == Endpoint.FAVORITE_PCS && regions.name.isEmpty();
+        int emptyMessage = page == Page.GAMES ? R.string.foghub_games_empty : unsearchedFavorites
                 ? R.string.foghub_catalog_favorites_empty : R.string.foghub_pcs_empty;
         status(data.rows.isEmpty() ? host.getString(emptyMessage) : null, null);
         if (data.rows.isEmpty()) {
             if (page == Page.PCS && pcFilter.active()) noticeButton(R.string.foghub_filter_reset, () -> applyPc(FogHubPcFilter.NONE));
             if (page == Page.GAMES && (mode != 0 || !query.trim().isEmpty())) {
-                noticeButton(R.string.foghub_filter_reset, () -> applyGames("", 0));
+                noticeButton(R.string.foghub_filter_reset, this::resetGameFilters);
             }
         }
         if (restorePosition && !data.rows.isEmpty()) restorePosition(data);
@@ -863,6 +860,7 @@ final class FogHubCatalog {
     }
 
     void configurationChanged() {
+        if (page == Page.PC_LIBRARY) library.configurationChanged();
         if (detailScroll == null || !detailScroll.isShown()) return;
         showGame(host.content.findViewById(R.id.foghub_art));
     }
@@ -935,11 +933,6 @@ final class FogHubCatalog {
         return tag instanceof JSONObject ? text((JSONObject) tag, "name") : "";
     }
 
-    private static void setOptional(TextView view, String value) {
-        view.setText(value);
-        view.setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);
-    }
-
     private static final class RowViews {
         final ImageView art;
         final TextView name, details, metrics, rate;
@@ -990,17 +983,18 @@ final class FogHubCatalog {
                 setOptional(row.metrics, gameCount(item));
                 artwork.bind(row.art, FogHubArtwork.url(item, false), false);
             } else {
-                int state = item.optInt("status");
-                String status = text(item, "status_text");
+                String status = FogHubDisplay.pcStatus(host, item);
                 String pcName = name(item, false);
                 int pcId = selected.id;
-                row.open.setOnClickListener(v -> host.playInfo(pcId, gameId));
+                row.open.setOnClickListener(v -> {
+                    leave();
+                    library = new FogHubPcLibrary(host, artwork, pcId, pcName);
+                    page = Page.PC_LIBRARY;
+                    showPage();
+                });
                 row.more.setContentDescription(host.getString(R.string.foghub_catalog_pc_favorite_actions, pcName));
                 row.more.setOnClickListener(v -> host.openFavorite(pcId, pcName));
-                SpannableString title = new SpannableString("●  " + pcName);
-                int color = state == 1 ? FogHubDisplay.accent(host) : state == 5 ? 0xFFFFC16B : Color.GRAY;
-                title.setSpan(new ForegroundColorSpan(color), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                row.name.setText(title);
+                row.name.setText(FogHubDisplay.withPcStatusDot(host, item, pcName));
                 row.name.setContentDescription(status.isEmpty() ? pcName : pcName + ", " + status);
                 setOptional(row.details, FogHubDisplay.details(status, FogHubDisplay.pcDetails(item)));
                 String ping = FogHubDisplay.ping(host, item);
@@ -1018,15 +1012,22 @@ final class FogHubCatalog {
     }
 
     boolean back() {
+        if (page == Page.PC_LIBRARY) {
+            leave();
+            library = null;
+            page = Page.PCS;
+            showPage();
+            return true;
+        }
         if (regionOpen) {
             if (page == Page.PCS && !canLoadMore) regionOwnsRead = true;
             closeRegion(regionDialog);
             return true;
         }
-        if (page == Page.GAME_FILTERS || page == Page.PC_FILTERS) {
+        if (page == Page.PC_FILTERS) {
             leave();
             filterDraft = null;
-            page = page == Page.GAME_FILTERS ? Page.GAMES : Page.PCS;
+            page = Page.PCS;
             showPage();
             return true;
         }
@@ -1070,6 +1071,7 @@ final class FogHubCatalog {
     void leave() {
         host.invalidateOptionsMenu();
         rememberPosition();
+        if (library != null) library.leave();
         discardIncoming();
         host.refresh.setAction(null);
         canLoadMore = false;
@@ -1086,7 +1088,6 @@ final class FogHubCatalog {
         hideKeyboard();
         if (editor != null) filterDraft = editor.save();
         editor = null;
-        filterButton = null;
         artwork.cancelAll();
         list = null;
         focusOnListEntry = null;
@@ -1113,6 +1114,8 @@ final class FogHubCatalog {
         if (thumbnail.length() <= 4096) out.putString("thumbnail", thumbnail);
         out.putInt("detailOffset", detailOffset);
         out.putInt("pcScope", regions.gameId);
+        out.putString("pcQuery", boundedText(regions.name, MAX_QUERY));
+        if (library != null) out.putBundle("pcLibrary", library.save());
         boolean favorites = regions.endpoint == Endpoint.FAVORITE_PCS;
         out.putBoolean("favoritePcs", favorites);
         out.putBoolean("regionOpen", regionOpen);
@@ -1133,13 +1136,14 @@ final class FogHubCatalog {
         out.putIntArray("pcsAnchor", pcRows.saveAnchor());
     }
 
-    private static String boundedText(String value, int limit) {
+    static String boundedText(String value, int limit) {
         if (value.length() <= limit) return value;
         return value.substring(0, Character.isHighSurrogate(value.charAt(limit - 1)) ? limit - 1 : limit);
     }
 
     void restore(Bundle state, boolean show) {
-        page = Page.valueOf(state.getString("page", Page.GAMES.name()));
+        String savedPage = state.getString("page", Page.GAMES.name());
+        page = "GAME_FILTERS".equals(savedPage) ? Page.GAMES : Page.valueOf(savedPage);
         query = boundedText(state.getString("query", ""), MAX_QUERY);
         mode = state.getInt("mode");
         if (mode < 0 || mode >= host.getResources().getStringArray(R.array.foghub_game_modes).length) mode = 0;
@@ -1148,7 +1152,11 @@ final class FogHubCatalog {
         thumbnail = state.getString("thumbnail", "");
         detailOffset = state.getInt("detailOffset");
         regions = new FogHubPcFilter.Regions(state.getBoolean("favoritePcs") ? Endpoint.FAVORITE_PCS : Endpoint.PCS,
-                state.getInt("pcScope", gameId));
+                state.getInt("pcScope", gameId), boundedText(state.getString("pcQuery", ""), MAX_QUERY));
+        if (page == Page.PC_LIBRARY) {
+            library = FogHubPcLibrary.restore(host, artwork, state.getBundle("pcLibrary"));
+            if (library == null) page = Page.PCS;
+        }
         regionOpen = state.getBoolean("regionOpen") && (page == Page.PCS || page == Page.PC_FILTERS);
         int region = state.getInt("region");
         regions.rememberLabel(region, state.getString("regionName"));

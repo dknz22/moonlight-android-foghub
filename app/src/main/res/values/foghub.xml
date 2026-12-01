@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="foghub_home_title" translatable="false">Foghub cloud play</string>
+    <string name="foghub_choose_cloud_pc">Choose a cloud PC</string>
     <string name="foghub_account">FogHub account</string>
     <string name="foghub_sign_in">Sign in</string>
     <string name="foghub_sign_in_title">Sign in to FogHub</string>

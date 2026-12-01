@@ -24,6 +24,26 @@ public class FogHubPcFilterTest {
         assertTrue(FogHubCatalogPages.games("", 0, 1).parameters.get("fields").contains("fh_count"));
     }
 
+    @Test public void partialPcNameScopesPagesSortedSelectionsAndRegionChoices() {
+        FogHubPcFilter filter = new FogHubPcFilter(77, 30, -1, -1, FogHubPcFilter.Order.PRICE);
+        for (FogHubApi.Endpoint endpoint : new FogHubApi.Endpoint[]{FogHubApi.Endpoint.PCS, FogHubApi.Endpoint.FAVORITE_PCS}) {
+            FogHubPcFilter.Regions scope = new FogHubPcFilter.Regions(endpoint, 95, "  11c6  ");
+            FogHubCatalogPages.Query page = new FogHubCatalogPages().pcQuery(filter, scope, 2);
+            assertEquals("2", page.parameters.get("page"));
+            assertEquals("77", page.parameters.get("region"));
+            FogHubCatalogPages.Query sorted = new FogHubPcFilter.Source(false).query(filter, scope);
+            FogHubCatalogPages.Query regions = scope.query(1000);
+            assertFalse(regions.parameters.containsKey("region"));
+            for (FogHubCatalogPages.Query request : new FogHubCatalogPages.Query[]{page, sorted, regions}) {
+                assertEquals(endpoint, request.endpoint);
+                assertEquals("11c6", request.parameters.get("name"));
+                assertEquals("95", request.parameters.get("gameId"));
+            }
+        }
+        FogHubPcFilter.Regions all = new FogHubPcFilter.Regions(FogHubApi.Endpoint.PCS, 0, " ");
+        assertFalse(FogHubPcFilter.NONE.query(all, 1).parameters.containsKey("name"));
+    }
+
     @Test public void globalFiltersKeepGameAndRegionAndRequestOnlyListColumns() {
         FogHubPcFilter filter = new FogHubPcFilter(77, 30, 8000, 4.5, FogHubPcFilter.Order.PRICE);
         FogHubCatalogPages.Query query = filter.query(new FogHubPcFilter.Regions(FogHubApi.Endpoint.PCS, 95), 2);

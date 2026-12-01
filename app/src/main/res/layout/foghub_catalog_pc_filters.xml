@@ -8,6 +8,8 @@
             android:layout_weight="1" android:layout_marginStart="12dp" android:textAppearance="@style/FogHubGameTitle"
             android:maxLines="2" android:ellipsize="end" />
     </LinearLayout>
+    <SearchView android:id="@+id/foghub_pc_search" style="@style/FogHubCatalogSearch"
+        android:queryHint="@string/foghub_search_pcs" />
     <RadioGroup android:id="@+id/foghub_pc_collection" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:paddingStart="12dp" android:paddingEnd="12dp"
         android:orientation="horizontal">
