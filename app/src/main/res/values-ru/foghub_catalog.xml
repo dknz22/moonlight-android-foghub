@@ -4,6 +4,8 @@
     <string name="foghub_pcs">Компьютеры</string>
     <string name="foghub_game_detail">Карточка игры</string>
     <string name="foghub_search_games">Поиск игр</string>
+    <string name="foghub_search_pcs">Поиск ПК по имени</string>
+    <string name="foghub_catalog_load_cancelled">Загрузка списка ПК остановлена.</string>
     <string name="foghub_search_minimum">Введите не меньше трёх символов для поиска.</string>
     <string name="foghub_all_games">Все</string>
     <string name="foghub_rpg">РПГ</string>

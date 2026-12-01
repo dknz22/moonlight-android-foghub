@@ -8,6 +8,12 @@
             android:layout_weight="1" android:layout_marginStart="12dp" android:textAppearance="@style/FogHubGameTitle"
             android:maxLines="2" android:ellipsize="end" />
     </LinearLayout>
+    <SearchView android:id="@+id/foghub_pc_search"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:layout_marginTop="6dp"
+        android:maxWidth="0dp" android:iconifiedByDefault="false"
+        android:background="@drawable/foghub_art_background" android:queryBackground="@null"
+        android:queryHint="@string/foghub_search_pcs" android:imeOptions="actionSearch" />
     <RadioGroup android:id="@+id/foghub_pc_collection" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:paddingStart="12dp" android:paddingEnd="12dp"
         android:orientation="horizontal">

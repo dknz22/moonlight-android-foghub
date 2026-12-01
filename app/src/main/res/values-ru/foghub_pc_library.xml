@@ -1,0 +1,18 @@
+<resources>
+    <string name="foghub_library_games">Игры на этом ПК</string>
+    <string name="foghub_library_find">Найти игру на этом ПК</string>
+    <string name="foghub_library_reading">Загрузка игр</string>
+    <string name="foghub_library_empty">На этом ПК пока нет игр.</string>
+    <string name="foghub_library_sign_in">Войти для аренды</string>
+    <string name="foghub_library_rent">Перейти к аренде</string>
+    <string name="foghub_library_matches">%1$d из %2$d</string>
+    <string name="foghub_library_online">Онлайн</string>
+    <string name="foghub_library_offline">Офлайн</string>
+    <string name="foghub_library_busy">Занят</string>
+    <plurals name="foghub_library_game_count">
+        <item quantity="one">%1$d игра</item>
+        <item quantity="few">%1$d игры</item>
+        <item quantity="many">%1$d игр</item>
+        <item quantity="other">%1$d игры</item>
+    </plurals>
+</resources>

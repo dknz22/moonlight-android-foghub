@@ -4,6 +4,8 @@
     <string name="foghub_pcs">Computers</string>
     <string name="foghub_game_detail">Game details</string>
     <string name="foghub_search_games">Search games</string>
+    <string name="foghub_search_pcs">Search PCs by name</string>
+    <string name="foghub_catalog_load_cancelled">Stopped loading computers.</string>
     <string name="foghub_search_minimum">Enter at least three characters to search.</string>
     <string name="foghub_all_games">All</string>
     <string name="foghub_rpg">RPG</string>

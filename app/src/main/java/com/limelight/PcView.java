@@ -56,7 +56,6 @@ import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
 import android.widget.ImageButton;
-import android.widget.RelativeLayout;
 import android.widget.Toast;
 import android.widget.AdapterView.AdapterContextMenuInfo;
 
@@ -66,7 +65,6 @@ import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 public class PcView extends Activity implements AdapterFragmentCallbacks {
-    private RelativeLayout noPcFoundLayout;
     private PcGridAdapter pcGridAdapter;
     private ShortcutHelper shortcutHelper;
     private ComputerManagerService.ComputerManagerBinder managerBinder;
@@ -149,6 +147,9 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
         ImageButton helpButton = findViewById(R.id.helpButton);
         findViewById(R.id.foghubAccount).setOnClickListener(v ->
                 startActivity(new Intent(this, FogHubCatalogActivity.class)));
+        findViewById(R.id.foghub_choose_cloud_pc).setOnClickListener(v ->
+                startActivity(FogHubCatalogActivity.forComputers(this)));
+        UiHelper.applyStatusBarPadding(findViewById(R.id.no_pc_found_layout));
 
         settingsButton.setOnClickListener(new OnClickListener() {
             @Override
@@ -181,13 +182,6 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
             .replace(R.id.pcFragmentContainer, new AdapterFragment())
             .commitAllowingStateLoss();
 
-        noPcFoundLayout = findViewById(R.id.no_pc_found_layout);
-        if (pcGridAdapter.getCount() == 0) {
-            noPcFoundLayout.setVisibility(View.VISIBLE);
-        }
-        else {
-            noPcFoundLayout.setVisibility(View.INVISIBLE);
-        }
         pcGridAdapter.notifyDataSetChanged();
     }
 
@@ -729,11 +723,6 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
                 pcGridAdapter.removeComputer(computer);
                 pcGridAdapter.notifyDataSetChanged();
 
-                if (pcGridAdapter.getCount() == 0) {
-                    // Show the "Discovery in progress" view
-                    noPcFoundLayout.setVisibility(View.VISIBLE);
-                }
-
                 break;
             }
         }
@@ -772,9 +761,6 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
             if (retired.contains(details.uuid)) return;
             // Add a new entry
             pcGridAdapter.addComputer(new ComputerObject(details));
-
-            // Remove the "Discovery in progress" view
-            noPcFoundLayout.setVisibility(View.INVISIBLE);
         }
 
         // Notify the view that the data has changed
@@ -788,7 +774,12 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
 
     @Override
     public void receiveAbsListView(AbsListView listView) {
+        View emptyView = findViewById(R.id.no_pc_found_layout);
+        listView.setEmptyView(emptyView);
         listView.setAdapter(pcGridAdapter);
+        if (emptyView != null && emptyView.getVisibility() == View.VISIBLE && !emptyView.isInTouchMode()) {
+            emptyView.findViewById(R.id.foghub_choose_cloud_pc).requestFocus();
+        }
         listView.setOnItemClickListener(new OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> arg0, View arg1, int pos,

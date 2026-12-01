@@ -16,6 +16,6 @@
         <TextView android:id="@+id/foghub_row_metrics" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="2dp" android:textSize="14sp" android:textColor="?android:attr/textColorSecondary" />
     </LinearLayout>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp"
+    <TextView android:id="@+id/foghub_game_open_hint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp"
         android:text="›" android:textSize="24sp" android:importantForAccessibility="no" />
 </LinearLayout>

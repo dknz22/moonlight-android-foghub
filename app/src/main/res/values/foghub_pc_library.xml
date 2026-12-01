@@ -1,0 +1,16 @@
+<resources>
+    <string name="foghub_library_games">Games on this PC</string>
+    <string name="foghub_library_find">Find a game on this PC</string>
+    <string name="foghub_library_reading">Loading games</string>
+    <string name="foghub_library_empty">There are no games on this PC yet.</string>
+    <string name="foghub_library_sign_in">Sign in to rent</string>
+    <string name="foghub_library_rent">Continue to rental</string>
+    <string name="foghub_library_matches">%1$d of %2$d</string>
+    <string name="foghub_library_online">Online</string>
+    <string name="foghub_library_offline">Offline</string>
+    <string name="foghub_library_busy">Busy</string>
+    <plurals name="foghub_library_game_count">
+        <item quantity="one">%1$d game</item>
+        <item quantity="other">%1$d games</item>
+    </plurals>
+</resources>

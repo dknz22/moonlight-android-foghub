@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="foghub_choose_cloud_pc">Выбрать облачный ПК</string>
     <string name="foghub_account">Аккаунт FogHub</string>
     <string name="foghub_sign_in">Войти</string>
     <string name="foghub_sign_in_title">Вход в FogHub</string>

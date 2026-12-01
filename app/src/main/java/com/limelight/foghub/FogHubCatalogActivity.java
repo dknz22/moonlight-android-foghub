@@ -92,6 +92,10 @@ public final class FogHubCatalogActivity extends Activity {
     private volatile Call reading;
     private FogHubConnection connection;
 
+    public static Intent forComputers(Context context) {
+        return new Intent(context, FogHubCatalogActivity.class).putExtra(FogHubActivity.SELECTED_TAB, FogHubTabs.PCS);
+    }
+
     static Intent forSession(Context context, int pcId, int gameId, long sessionId, boolean active, String owner) {
         return new Intent(context, FogHubCatalogActivity.class)
                 .putExtra("pc", pcId).putExtra("game", gameId).putExtra("session", sessionId)
@@ -154,7 +158,10 @@ public final class FogHubCatalogActivity extends Activity {
                 gameId = getIntent().getIntExtra("game", 0);
                 activeSessionId = getIntent().getBooleanExtra("active", false) ? getIntent().getLongExtra("session", 0) : 0;
                 loadQuote();
-            } else catalog.openTab(true);
+            } else {
+                int tab = getIntent().getIntExtra(FogHubActivity.SELECTED_TAB, FogHubTabs.GAMES);
+                catalog.openTab(tab != FogHubTabs.PCS);
+            }
             return;
         }
         screen = Screen.valueOf(saved.getString("screen", Screen.BROWSE.name()));
@@ -180,6 +187,10 @@ public final class FogHubCatalogActivity extends Activity {
 
     int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    boolean signedIn() {
+        return session.revision() != null;
     }
 
     private void selectTab(int tab) {
