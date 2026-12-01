@@ -582,6 +582,14 @@ final class FogHubCatalog {
 
     private void addList() {
         list = new ListView(host);
+        // A remote has no ripple: every row needs a visible focus ring of its own.
+        list.setSelector(FogHubTv.card(host, 0));
+        list.setDrawSelectorOnTop(false);
+        if (FogHubTv.isTv(host)) {
+            list.setDividerHeight(host.dp(6));
+            list.setPadding(host.dp(8), 0, host.dp(8), 0);
+            list.setClipToPadding(false);
+        }
         host.content.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
         list.setRecyclerListener(view -> {
             RowViews row = (RowViews) view.getTag();
@@ -960,6 +968,10 @@ final class FogHubCatalog {
                 setOptional(row.metrics, gameCount(item));
                 artwork.bind(row.art, FogHubArtwork.url(item, false), false);
             } else {
+                // Rows can take focus individually (open + favourite buttons), so each control
+                // paints its own highlight.
+                row.open.setBackground(FogHubTv.card(host, 0));
+                if (FogHubTv.isTv(host)) row.more.setBackground(FogHubTv.card(host, 0));
                 int state = item.optInt("status");
                 String status = text(item, "status_text");
                 String pcName = name(item, false);

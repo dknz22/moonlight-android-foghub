@@ -414,6 +414,9 @@ public final class FogHubSessionsActivity extends Activity {
             return;
         }
         historyList = new ListView(this);
+        historyList.setSelector(FogHubTv.card(this, 0));
+        historyList.setDrawSelectorOnTop(false);
+        if (FogHubTv.isTv(this)) historyList.setDividerHeight(dp(6));
         historyList.setAdapter(new BaseAdapter() {
             @Override public int getCount() { return items.length(); }
             @Override public JSONObject getItem(int position) { return items.optJSONObject(position); }
@@ -1022,6 +1025,7 @@ public final class FogHubSessionsActivity extends Activity {
         TextView caption = new TextView(this);
         caption.setText(text);
         caption.setTextSize(sp);
+        if (FogHubTv.isTv(this)) caption.setTextSize(sp * 1.25f);
         caption.setPadding(0, dp(3), 0, dp(3));
         parent.addView(caption);
         return caption;
@@ -1031,7 +1035,10 @@ public final class FogHubSessionsActivity extends Activity {
         Button button = new Button(this, null, primary ? android.R.attr.buttonStyle : android.R.attr.borderlessButtonStyle);
         button.setText(caption);
         button.setAllCaps(false);
+        button.setMinHeight(FogHubTv.pick(this, 48, 58));
+        FogHubTv.textSize(button, 14, 18);
         if (primary) FogHubDisplay.primary(button);
+        else if (FogHubTv.isTv(this)) button.setBackground(FogHubTv.card(this, 0));
         button.setOnClickListener(v -> listener.run());
         parent.addView(button, parent.getOrientation() == LinearLayout.VERTICAL ? -1 : -2, -2);
         return button;
