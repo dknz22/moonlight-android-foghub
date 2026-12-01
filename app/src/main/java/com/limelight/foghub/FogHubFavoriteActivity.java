@@ -82,7 +82,9 @@ public final class FogHubFavoriteActivity extends Activity {
         setTitle(getString(R.string.foghub_favorite_title,
                 name == null || name.isEmpty() ? getString(R.string.foghub_pc_number, pcId) : name));
         setContentView(R.layout.foghub_favorite_editor);
-        refreshView = FogHubRefresh.wrap(findViewById(R.id.foghub_favorite_scroll));
+        View scroll = findViewById(R.id.foghub_favorite_scroll);
+        scroll.setFocusable(false);
+        refreshView = FogHubRefresh.wrap(scroll);
         refreshButton = findViewById(R.id.foghub_favorite_refresh);
         refreshButton.setVisibility(getActionBar() == null ? View.VISIBLE : View.GONE);
         refreshButton.setOnClickListener(v -> refreshView.start());

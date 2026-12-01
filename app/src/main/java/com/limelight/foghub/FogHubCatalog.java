@@ -72,6 +72,7 @@ final class FogHubCatalog {
     private ImageButton filterButton;
     private JSONObject game;
     private ListView list;
+    private View focusOnListEntry;
     private Rows adapter;
     private SearchView search;
     private ScrollView detailScroll;
@@ -87,20 +88,13 @@ final class FogHubCatalog {
         this.host = host;
     }
 
-    void games() {
+    void openTab(boolean games) {
         leave();
         regionOpen = false;
+        if (!games) changePcGame(0);
         clearGame();
-        page = Page.GAMES;
-        showPage();
-    }
-
-    void pcs() {
-        leave();
-        regionOpen = false;
-        changePcGame(0);
-        clearGame();
-        page = Page.PCS;
+        page = games ? Page.GAMES : Page.PCS;
+        rows().focusedId = 0;
         showPage();
     }
 
@@ -185,10 +179,11 @@ final class FogHubCatalog {
             return;
         }
         boolean games = page == Page.GAMES;
-        host.catalogPage(games ? R.string.foghub_games : R.string.foghub_pcs, games || gameId == 0, games || gameId > 0);
+        View tab = host.catalogPage(games ? R.string.foghub_games : R.string.foghub_pcs,
+                games || gameId == 0, games || gameId > 0);
         if (games) gameFilters(); else pcFilters();
         addNotice();
-        addList();
+        addList(tab != null ? tab : regionButton);
         host.invalidateOptionsMenu();
     }
 
@@ -358,6 +353,7 @@ final class FogHubCatalog {
         regionButton = filters.findViewById(R.id.foghub_region_filter);
         regionButton.setOnClickListener(v -> chooseRegion());
         updatePcFilter();
+        if (gameId > 0 && !regionButton.isInTouchMode()) regionButton.requestFocus();
     }
 
     private void updatePcFilter() {
@@ -580,9 +576,14 @@ final class FogHubCatalog {
         return page == Page.GAMES ? gameRows : pcRows;
     }
 
-    private void addList() {
+    private void addList(View entryFocus) {
         list = new ListView(host);
+        list.setId(android.R.id.list);
+        list.setSaveEnabled(false);
+        if (page == Page.GAMES) list.setSelector(R.drawable.foghub_navigation_item);
         host.content.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
+        // On recreation Android can assign the default tab focus after the list is attached.
+        focusOnListEntry = entryFocus;
         list.setRecyclerListener(view -> {
             RowViews row = (RowViews) view.getTag();
             if (row != null && row.art != null) artwork.cancel(row.art);
@@ -707,6 +708,7 @@ final class FogHubCatalog {
 
     private boolean commitIncoming() {
         if (incoming == null) return false;
+        boolean hadListFocus = list.hasFocus() && !list.isInTouchMode();
         incoming.keepVisibleId(rows());
         if (page == Page.GAMES) gameRows = incoming;
         else {
@@ -717,6 +719,8 @@ final class FogHubCatalog {
         }
         discardIncoming();
         bindAdapter();
+        // Replacing the adapter removes the focused PC row before the new rows are laid out.
+        if (hadListFocus) focusOnListEntry = host.getCurrentFocus();
         return true;
     }
 
@@ -809,10 +813,35 @@ final class FogHubCatalog {
                 noticeButton(R.string.foghub_filter_reset, () -> applyGames("", 0));
             }
         }
-        if (restorePosition && !data.rows.isEmpty()) list.setSelectionFromTop(data.anchorIndex(), data.top);
+        if (restorePosition && !data.rows.isEmpty()) restorePosition(data);
         canLoadMore = !data.verifyingPcs();
         host.refresh.setBusy(!canLoadMore);
         if (canLoadMore) refreshChangedPc();
+    }
+
+    private void restorePosition(FogHubCatalogPages data) {
+        int position = data.anchorIndex();
+        View focused = host.getCurrentFocus();
+        boolean focusRow = data.focusedId != 0 && !list.isInTouchMode()
+                && (list.hasFocus() || focused == null || focused == focusOnListEntry);
+        if (focusRow) list.requestFocus();
+        list.setSelectionFromTop(position, data.topForScreen(host.getResources().getConfiguration().screenHeightDp));
+        if (focusRow && page == Page.PCS) {
+            ListView target = list;
+            int rowId = data.rows.get(position).id;
+            int control = data.focusedBookmark ? R.id.foghub_pc_more : R.id.foghub_pc_open;
+            target.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                                     int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    target.removeOnLayoutChangeListener(this);
+                    if (target == list && target.hasFocus() && !target.isInTouchMode()
+                            && target.getSelectedItemId() == rowId) {
+                        View row = target.getSelectedView();
+                        if (row != null) row.findViewById(control).requestFocus();
+                    }
+                }
+            });
+        }
     }
 
     private void loadGame() {
@@ -825,12 +854,6 @@ final class FogHubCatalog {
                 readError(host.getString(R.string.foghub_invalid_response), host.refresh::start);
                 return;
             }
-            if (detailScroll != null) {
-                rememberPosition();
-                artwork.cancelAll();
-                host.content.removeAllViews();
-                addNotice();
-            }
             game = selected;
             gameName = name(game, true);
             thumbnail = FogHubArtwork.url(game, false);
@@ -841,14 +864,19 @@ final class FogHubCatalog {
 
     void configurationChanged() {
         if (detailScroll == null || !detailScroll.isShown()) return;
-        detailOffset = detailScroll.getScrollY();
-        ImageView art = host.content.findViewById(R.id.foghub_art);
-        host.content.removeAllViews();
-        addNotice();
-        showGame(art);
+        showGame(host.content.findViewById(R.id.foghub_art));
     }
 
     private void showGame(ImageView retainedArt) {
+        int focusId = R.id.foghub_find_computers;
+        if (detailScroll != null) {
+            View focused = host.content.findFocus();
+            focusId = focused == null ? View.NO_ID : focused.getId();
+            detailOffset = detailScroll.getScrollY();
+            if (retainedArt == null) artwork.cancelAll();
+            host.content.removeAllViews();
+            addNotice();
+        }
         status(null, null);
         View detail = add(R.layout.foghub_catalog_game_detail);
         ImageView art = detail.findViewById(R.id.foghub_art);
@@ -882,6 +910,8 @@ final class FogHubCatalog {
             showPage();
         });
         detailScroll = detail.findViewById(R.id.foghub_game_scroll);
+        View target = focusId == View.NO_ID ? null : detail.findViewById(focusId);
+        if (target != null && !target.isInTouchMode()) target.requestFocus();
         ScrollView scroll = detailScroll;
         if (detailOffset != 0) scroll.post(() -> scroll.scrollTo(0, detailOffset));
     }
@@ -1007,7 +1037,10 @@ final class FogHubCatalog {
             return true;
         }
         if (page == Page.GAME) {
-            games();
+            leave();
+            clearGame();
+            page = Page.GAMES;
+            showPage();
             return true;
         }
         return false;
@@ -1015,7 +1048,21 @@ final class FogHubCatalog {
 
     private void rememberPosition() {
         if (list != null && list.getChildCount() > 0) {
-            rows().remember(list.getFirstVisiblePosition(), list.getChildAt(0).getTop() - list.getPaddingTop());
+            FogHubCatalogPages data = rows();
+            int first = list.getFirstVisiblePosition();
+            View focus = list.findFocus();
+            int position = focus == null || list.isInTouchMode() ? -1
+                    : focus == list ? list.getSelectedItemPosition() : list.getPositionForView(focus);
+            View selected = list.getChildAt(position - first);
+            if (selected != null && position >= 0 && position < data.rows.size()) {
+                data.focusedId = data.rows.get(position).id;
+                data.focusedBookmark = focus.getId() == R.id.foghub_pc_more;
+                data.screenHeightDp = host.getResources().getConfiguration().screenHeightDp;
+                data.remember(position, selected.getTop() - list.getPaddingTop());
+            } else {
+                data.focusedId = 0;
+                data.remember(first, list.getChildAt(0).getTop() - list.getPaddingTop());
+            }
         }
         if (detailScroll != null) detailOffset = detailScroll.getScrollY();
     }
@@ -1042,6 +1089,7 @@ final class FogHubCatalog {
         filterButton = null;
         artwork.cancelAll();
         list = null;
+        focusOnListEntry = null;
         adapter = null;
         search = null;
         notice = null;
@@ -1081,8 +1129,8 @@ final class FogHubCatalog {
             draft.remove("regionName");
         }
         out.putBundle("filterDraft", draft);
-        out.putIntArray("gamesAnchor", new int[]{gameRows.anchorPage, gameRows.anchorRow, gameRows.top});
-        out.putIntArray("pcsAnchor", new int[]{pcRows.anchorPage, pcRows.anchorRow, pcRows.top});
+        out.putIntArray("gamesAnchor", gameRows.saveAnchor());
+        out.putIntArray("pcsAnchor", pcRows.saveAnchor());
     }
 
     private static String boundedText(String value, int limit) {
@@ -1110,16 +1158,9 @@ final class FogHubCatalog {
         if (filterDraft != null && filterDraft.getInt("region") > 0) {
             regions.rememberLabel(filterDraft.getInt("region"), filterDraft.getString("regionName"));
         }
-        restoreAnchor(gameRows, state.getIntArray("gamesAnchor"));
-        restoreAnchor(pcRows, state.getIntArray("pcsAnchor"));
+        gameRows.restoreAnchor(state.getIntArray("gamesAnchor"));
+        pcRows.restoreAnchor(state.getIntArray("pcsAnchor"));
         if (show) showPage();
     }
 
-    private static void restoreAnchor(FogHubCatalogPages rows, int[] anchor) {
-        if (anchor != null && anchor.length == 3) {
-            rows.anchorPage = Math.max(1, anchor[0]);
-            rows.anchorRow = Math.max(0, anchor[1]);
-            rows.top = anchor[2];
-        }
-    }
 }

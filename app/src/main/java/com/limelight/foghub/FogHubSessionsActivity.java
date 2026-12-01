@@ -84,7 +84,8 @@ public final class FogHubSessionsActivity extends Activity {
     private Screen screen = Screen.HISTORY;
     private Filters filters = new Filters(), editing;
     private int page = 1, firstRow, firstOffset, pcId;
-    private long sessionId;
+    private int historyScreenHeightDp;
+    private long sessionId, focusedHistoryRow;
     private JSONObject selected, historyPage, selectedRow;
     private LinearLayout root, content;
     private FogHubRefresh refreshView;
@@ -121,7 +122,6 @@ public final class FogHubSessionsActivity extends Activity {
         owner = closeOnly() ? getIntent().getStringExtra(SESSION_REVISION) : credentials.revision();
         root = column();
         root.setFitsSystemWindows(true);
-        root.setFocusableInTouchMode(true);
         root.setSaveFromParentEnabled(false);
         setContentView(root);
         refreshView = FogHubRefresh.wrap(root);
@@ -132,6 +132,8 @@ public final class FogHubSessionsActivity extends Activity {
             page = state.getInt("page", 1);
             firstRow = state.getInt("row");
             firstOffset = state.getInt("offset");
+            historyScreenHeightDp = state.getInt("historyScreenHeightDp");
+            focusedHistoryRow = state.getLong("focusedHistoryRow");
             sessionId = state.getLong("session");
             pcId = state.getInt("pc");
             openingPc = state.getBoolean("openingPc");
@@ -315,7 +317,7 @@ public final class FogHubSessionsActivity extends Activity {
         message(value);
         if (refreshView.isRefreshing() && content.getChildCount() > 0) return;
         content.removeAllViews();
-        action(FogHubDisplay.sheet(content), R.string.foghub_retry, () -> {
+        action(sheet(), R.string.foghub_retry, () -> {
             if (!refreshView.isBusy()) readAgain.run();
         }, false);
     }
@@ -352,7 +354,8 @@ public final class FogHubSessionsActivity extends Activity {
                 return;
             }
             rememberPosition();
-            long anchor = historyList == null ? 0 : historyList.getItemIdAtPosition(firstRow);
+            View focused = directionalFocus();
+            long anchor = historyList == null ? focusedHistoryRow : historyList.getItemIdAtPosition(firstRow);
             JSONArray items = data.optJSONArray("items");
             for (int i = 0; anchor > 0 && i < items.length(); i++) {
                 if (items.optJSONObject(i).optLong("id") == anchor) { firstRow = i; break; }
@@ -364,6 +367,7 @@ public final class FogHubSessionsActivity extends Activity {
             historyPage = data;
             choices.visible(data, !filters.active() && page == 1);
             showHistory(items, last);
+            restoreFocus(focused);
         }, failure -> {
             if (historyPage != null) message(errorText(failure));
             else retry(errorText(failure), this::loadHistory);
@@ -374,6 +378,7 @@ public final class FogHubSessionsActivity extends Activity {
         historyPage = null;
         page = value;
         firstRow = firstOffset = 0;
+        focusedHistoryRow = 0;
         loadHistory();
     }
 
@@ -408,7 +413,7 @@ public final class FogHubSessionsActivity extends Activity {
             action(content, R.string.foghub_history_filtered, this::openFilters, false);
         }
         if (items.length() == 0) {
-            LinearLayout empty = FogHubDisplay.sheet(content);
+            LinearLayout empty = sheet();
             label(empty, getString(filters.active() ? R.string.foghub_history_no_matches : R.string.foghub_history_empty), 16);
             if (filters.active()) action(empty, R.string.foghub_filter_reset, () -> apply(new Filters()), false);
             return;
@@ -445,7 +450,11 @@ public final class FogHubSessionsActivity extends Activity {
             loadDetail(null);
         });
         content.addView(historyList, new LinearLayout.LayoutParams(-1, 0, 1));
-        historyList.setSelectionFromTop(firstRow, firstOffset);
+        if (!historyList.isInTouchMode() && (focusedHistoryRow > 0 || getCurrentFocus() == null)) {
+            historyList.requestFocus();
+        }
+        boolean shorterWindow = getResources().getConfiguration().screenHeightDp < historyScreenHeightDp;
+        historyList.setSelectionFromTop(firstRow, focusedHistoryRow > 0 && shorterWindow ? 0 : firstOffset);
         if (lastPage > 1) {
             LinearLayout pager = new LinearLayout(this);
             pager.setGravity(Gravity.CENTER);
@@ -460,8 +469,11 @@ public final class FogHubSessionsActivity extends Activity {
 
     private void rememberPosition() {
         if (historyList != null && historyList.getChildCount() > 0) {
-            firstRow = historyList.getFirstVisiblePosition();
-            firstOffset = historyList.getChildAt(0).getTop();
+            View focusedRow = directionalFocus() == historyList ? historyList.getSelectedView() : null;
+            focusedHistoryRow = focusedRow == null ? 0 : historyList.getSelectedItemId();
+            historyScreenHeightDp = getResources().getConfiguration().screenHeightDp;
+            firstRow = focusedRow == null ? historyList.getFirstVisiblePosition() : historyList.getSelectedItemPosition();
+            firstOffset = (focusedRow == null ? historyList.getChildAt(0) : focusedRow).getTop();
         }
     }
 
@@ -478,12 +490,15 @@ public final class FogHubSessionsActivity extends Activity {
         editing = null;
         page = 1;
         firstRow = firstOffset = 0;
+        focusedHistoryRow = 0;
         history();
     }
 
     private void showFilters() {
+        View focused = screen == Screen.FILTERS ? directionalFocus() : null;
         page(Screen.FILTERS, R.string.foghub_history_filters);
         View panel = getLayoutInflater().inflate(R.layout.foghub_catalog_filters_form, content, false);
+        panel.findViewById(R.id.foghub_filter_scroll).setFocusable(false);
         content.addView(panel);
         LinearLayout form = panel.findViewById(R.id.foghub_filter_fields);
         SparseArray<String> statuses = new SparseArray<>();
@@ -502,6 +517,7 @@ public final class FogHubSessionsActivity extends Activity {
         Button apply = panel.findViewById(R.id.foghub_filter_apply);
         FogHubDisplay.primary(apply);
         apply.setOnClickListener(v -> apply(editing));
+        restoreFocus(focused);
         if (pickingPc != null) loadChoices();
     }
 
@@ -512,9 +528,11 @@ public final class FogHubSessionsActivity extends Activity {
     }
 
     private void nameChoice(LinearLayout form, boolean pc) {
-        TextView caption = label(form, getString(pc ? R.string.foghub_history_pc : R.string.foghub_quote_game), 16);
+        int labelId = pc ? R.string.foghub_history_pc : R.string.foghub_quote_game;
+        TextView caption = label(form, getString(labelId), 16);
         Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
         button.setId(View.generateViewId());
+        button.setTag(labelId);
         caption.setLabelFor(button.getId());
         button.setAllCaps(false);
         button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -566,6 +584,7 @@ public final class FogHubSessionsActivity extends Activity {
         TextView caption = label(form, getString(labelId), 16);
         Spinner spinner = new Spinner(this);
         spinner.setId(View.generateViewId());
+        spinner.setTag(labelId);
         caption.setLabelFor(spinner.getId());
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -588,6 +607,7 @@ public final class FogHubSessionsActivity extends Activity {
         TextView name = label(form, getString(caption), 16);
         Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
         button.setId(View.generateViewId());
+        button.setTag(caption);
         name.setLabelFor(button.getId());
         button.setAllCaps(false);
         button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -640,9 +660,11 @@ public final class FogHubSessionsActivity extends Activity {
                 confirmedClosed();
                 return;
             }
+            View focused = keepContent ? directionalFocus() : null;
             int offset = sheetOffset();
             showDetail();
             restoreOffset(offset);
+            restoreFocus(focused);
             if (checkingClose && selected.optInt("status") == CLOSED) accountChanged();
             if (checkingClose && selected.optInt("status") == ACTIVE) {
                 message(reason == null ? getString(R.string.foghub_history_still_active) : reason);
@@ -679,7 +701,7 @@ public final class FogHubSessionsActivity extends Activity {
 
     private void showDetail() {
         page(Screen.DETAIL, R.string.foghub_session_title);
-        LinearLayout body = FogHubDisplay.sheet(content);
+        LinearLayout body = sheet();
         heading(body);
         TextView state = label(body, status(selected), 16);
         int status = selected.optInt("status");
@@ -801,10 +823,12 @@ public final class FogHubSessionsActivity extends Activity {
             }
             pendingWrite = null;
             reviewDraft.refresh(review);
+            View focused = keepEditor ? directionalFocus() : null;
             int offset = keepEditor ? sheetOffset() : 0;
             if (keepEditor || checkingWrite) page(Screen.REVIEW, R.string.foghub_session_review);
             showReview(review);
             restoreOffset(offset);
+            restoreFocus(focused);
             if (checkingWrite) message(getString(R.string.foghub_history_check_review));
             else if (beforeSave && !reviewDraft.conflicted() && validReview()) {
                 if (matchesDraft(review)) reviewSaved();
@@ -819,7 +843,7 @@ public final class FogHubSessionsActivity extends Activity {
     }
 
     private void showReview(JSONObject review) {
-        LinearLayout body = FogHubDisplay.sheet(content);
+        LinearLayout body = sheet();
         heading(body);
         if (reviewDraft.conflicted()) {
             String savedComment = reviewDraft.comment.saved;
@@ -835,6 +859,7 @@ public final class FogHubSessionsActivity extends Activity {
         ratingLabel.setPadding(0, dp(20), 0, 0);
         stars = new RatingBar(this);
         stars.setId(View.generateViewId());
+        stars.setTag(R.string.foghub_history_your_rating);
         ratingLabel.setLabelFor(stars.getId());
         stars.setNumStars(5);
         stars.setStepSize(1);
@@ -848,6 +873,7 @@ public final class FogHubSessionsActivity extends Activity {
         caption.setPadding(0, dp(16), 0, dp(2));
         comment = new EditText(this);
         comment.setId(View.generateViewId());
+        comment.setTag(R.string.foghub_history_comment);
         caption.setLabelFor(comment.getId());
         comment.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         comment.setGravity(Gravity.TOP | Gravity.START);
@@ -1012,6 +1038,25 @@ public final class FogHubSessionsActivity extends Activity {
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
+    private View directionalFocus() {
+        View focused = getCurrentFocus();
+        return focused == null || focused.isInTouchMode() ? null : focused;
+    }
+
+    private void restoreFocus(View previous) {
+        if (previous == null || content.isInTouchMode()) return;
+        Object tag = previous.getTag();
+        View replacement = tag != null ? content.findViewWithTag(tag)
+                : previous.getId() == View.NO_ID ? null : content.findViewById(previous.getId());
+        if (replacement != null) replacement.requestFocus();
+    }
+
+    private LinearLayout sheet() {
+        LinearLayout body = FogHubDisplay.sheet(content);
+        ((View) body.getParent()).setFocusable(false);
+        return body;
+    }
+
     private LinearLayout column() {
         LinearLayout view = new LinearLayout(this);
         view.setOrientation(LinearLayout.VERTICAL);
@@ -1030,6 +1075,7 @@ public final class FogHubSessionsActivity extends Activity {
     private Button action(LinearLayout parent, int caption, Runnable listener, boolean primary) {
         Button button = new Button(this, null, primary ? android.R.attr.buttonStyle : android.R.attr.borderlessButtonStyle);
         button.setText(caption);
+        button.setTag(caption);
         button.setAllCaps(false);
         if (primary) FogHubDisplay.primary(button);
         button.setOnClickListener(v -> listener.run());
@@ -1090,6 +1136,8 @@ public final class FogHubSessionsActivity extends Activity {
         out.putInt("page", page);
         out.putInt("row", firstRow);
         out.putInt("offset", firstOffset);
+        out.putInt("historyScreenHeightDp", historyScreenHeightDp);
+        out.putLong("focusedHistoryRow", focusedHistoryRow);
         out.putLong("session", sessionId);
         out.putInt("pc", pcId);
         out.putBoolean("openingPc", openingPc);

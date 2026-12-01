@@ -83,16 +83,38 @@ final class FogHubCatalogPages {
     private boolean more;
     int firstPage, total = -1;
     int anchorPage = 1, anchorRow, top;
+    int focusedId, screenHeightDp;
+    boolean focusedBookmark;
+
+    int[] saveAnchor() {
+        return new int[]{anchorPage, anchorRow, top, focusedId, focusedBookmark ? 1 : 0, screenHeightDp};
+    }
+
+    void restoreAnchor(int[] anchor) {
+        if (anchor == null || anchor.length < 3) return;
+        anchorPage = Math.max(1, anchor[0]);
+        anchorRow = Math.max(0, anchor[1]);
+        top = anchor[2];
+        focusedId = anchor.length >= 4 ? anchor[3] : 0;
+        focusedBookmark = anchor.length >= 5 && anchor[4] != 0;
+        screenHeightDp = anchor.length >= 6 ? anchor[5] : 0;
+    }
+
+    int topForScreen(int heightDp) {
+        // A selected row near the bottom of a portrait window can be entirely below a landscape list.
+        return focusedId != 0 && heightDp < screenHeightDp ? 0 : top;
+    }
 
     FogHubCatalogPages freshWindow() {
         FogHubCatalogPages fresh = new FogHubCatalogPages();
-        fresh.anchorPage = anchorPage;
-        fresh.anchorRow = anchorRow;
-        fresh.top = top;
+        fresh.restoreAnchor(saveAnchor());
         return fresh;
     }
 
     void keepVisibleId(FogHubCatalogPages previous) {
+        focusedId = previous.focusedId;
+        focusedBookmark = previous.focusedBookmark;
+        screenHeightDp = previous.screenHeightDp;
         if (previous.rows.isEmpty()) return;
         int visible = previous.rows.get(previous.anchorIndex()).id;
         for (int i = 0; i < rows.size(); i++) {
@@ -267,6 +289,11 @@ final class FogHubCatalogPages {
     }
 
     int anchorIndex() {
+        if (focusedId != 0) {
+            for (int i = 0; i < rows.size(); i++) {
+                if (rows.get(i).id == focusedId) return i;
+            }
+        }
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
             if (row.page > anchorPage || row.page == anchorPage && row.index >= anchorRow) return i;
