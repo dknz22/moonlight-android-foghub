@@ -6,9 +6,6 @@
     <string name="foghub_library_sign_in">Войти для аренды</string>
     <string name="foghub_library_rent">Перейти к аренде</string>
     <string name="foghub_library_matches">%1$d из %2$d</string>
-    <string name="foghub_library_online">Онлайн</string>
-    <string name="foghub_library_offline">Офлайн</string>
-    <string name="foghub_library_busy">Занят</string>
     <plurals name="foghub_library_game_count">
         <item quantity="one">%1$d игра</item>
         <item quantity="few">%1$d игры</item>

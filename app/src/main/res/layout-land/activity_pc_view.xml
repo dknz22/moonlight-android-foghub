@@ -15,11 +15,7 @@
         android:layout_alignParentBottom="true"
         android:layout_alignParentTop="true"
         android:layout_toRightOf="@id/foghubAccount"
-        android:layout_toEndOf="@id/foghubAccount">
-
-        <include layout="@layout/foghub_empty_pc_list" />
-
-    </RelativeLayout>
+        android:layout_toEndOf="@id/foghubAccount" />
 
     <ImageButton
         android:id="@+id/settingsButton"

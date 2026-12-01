@@ -3,6 +3,10 @@ package com.limelight.foghub;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -39,6 +43,31 @@ final class FogHubDisplay {
 
     static String rate(Context context, long kopeks) {
         return context.getString(R.string.foghub_hourly_rate, money(context, kopeks));
+    }
+
+    static String pcStatus(Context context, JSONObject pc) {
+        int state = pc.optInt("status", -1);
+        if (state == 1) return context.getString(R.string.foghub_pc_online);
+        if (state == 5) return context.getString(R.string.foghub_pc_busy);
+        String label = text(pc, "status_text");
+        if ("Офлайн".equalsIgnoreCase(label) || "Оффлайн".equalsIgnoreCase(label) ||
+                "Не в сети".equalsIgnoreCase(label) || "Offline".equalsIgnoreCase(label)) {
+            return context.getString(R.string.foghub_pc_offline);
+        }
+        return label;
+    }
+
+    static CharSequence withPcStatusDot(Context context, JSONObject pc, String text) {
+        int state = pc.optInt("status", -1);
+        int color = state == 1 ? accent(context) : state == 5 ? 0xFFFFC16B : Color.GRAY;
+        SpannableString marked = new SpannableString("●  " + text);
+        marked.setSpan(new ForegroundColorSpan(color), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return marked;
+    }
+
+    static void setOptional(TextView view, CharSequence text) {
+        view.setText(text);
+        view.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
     }
 
     static int pingMillis(JSONObject pc) {

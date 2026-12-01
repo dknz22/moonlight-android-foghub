@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <item type="id" name="foghub_open_filters" />
     <string name="foghub_games">Games</string>
     <string name="foghub_pcs">Computers</string>
     <string name="foghub_game_detail">Game details</string>
@@ -7,13 +8,13 @@
     <string name="foghub_search_pcs">Search PCs by name</string>
     <string name="foghub_catalog_load_cancelled">Stopped loading computers.</string>
     <string name="foghub_search_minimum">Enter at least three characters to search.</string>
-    <string name="foghub_all_games">All</string>
-    <string name="foghub_rpg">RPG</string>
-    <string name="foghub_racing">Racing</string>
     <string name="foghub_games_empty">No games found</string>
     <string name="foghub_find_pcs">Find computers</string>
     <string name="foghub_game_number">Game #%1$d</string>
     <string name="foghub_pc_number">PC #%1$d</string>
+    <string name="foghub_pc_online">Online</string>
+    <string name="foghub_pc_offline">Offline</string>
+    <string name="foghub_pc_busy">Busy</string>
     <string name="foghub_pcs_empty">No computers found</string>
     <string name="foghub_catalog_all_pcs">All</string>
     <string name="foghub_catalog_favorite_pcs">Favorites</string>
@@ -24,9 +25,7 @@
     <string name="foghub_all_regions">All regions</string>
     <string name="foghub_region_number">Region %1$d</string>
     <string name="foghub_filter_selected" translatable="false">✓ %1$s</string>
-    <string name="foghub_catalog_game_filters">Game filters</string>
     <string name="foghub_catalog_pc_filters">Computer filters</string>
-    <string name="foghub_catalog_collection">Collection</string>
     <string name="foghub_catalog_region">Region</string>
     <string name="foghub_catalog_max_ping">Maximum FogHub ping, ms</string>
     <string name="foghub_catalog_max_price">Maximum hourly price, ₽</string>
@@ -43,7 +42,6 @@
     <string name="foghub_catalog_game_pc_empty">No PCs with this game yet</string>
     <string name="foghub_catalog_star">★ %1$s</string>
     <string name="foghub_catalog_pc_metrics_description">FogHub ping: %1$s. PC rating: %2$s.</string>
-    <string name="foghub_catalog_any_name">Game name</string>
     <plurals name="foghub_game_pc_count">
         <item quantity="one">Available on %1$d PC</item>
         <item quantity="other">Available on %1$d PCs</item>
@@ -72,6 +70,19 @@
         <item quantity="one">%1$d PC in list</item>
         <item quantity="other">%1$d PCs in list</item>
     </plurals>
+
+    <style name="FogHubCatalogSearch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:maxWidth">0dp</item>
+        <item name="android:iconifiedByDefault">false</item>
+        <item name="android:background">@drawable/foghub_art_background</item>
+        <item name="android:queryBackground">@null</item>
+        <item name="android:imeOptions">actionSearch</item>
+    </style>
 
     <style name="FogHubGenre" parent="@android:style/Widget.Material.CompoundButton.RadioButton">
         <item name="android:layout_width">wrap_content</item>

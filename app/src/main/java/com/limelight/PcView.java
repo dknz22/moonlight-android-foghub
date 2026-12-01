@@ -147,9 +147,6 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
         ImageButton helpButton = findViewById(R.id.helpButton);
         findViewById(R.id.foghubAccount).setOnClickListener(v ->
                 startActivity(new Intent(this, FogHubCatalogActivity.class)));
-        findViewById(R.id.foghub_choose_cloud_pc).setOnClickListener(v ->
-                startActivity(FogHubCatalogActivity.forComputers(this)));
-        UiHelper.applyStatusBarPadding(findViewById(R.id.no_pc_found_layout));
 
         settingsButton.setOnClickListener(new OnClickListener() {
             @Override
@@ -774,11 +771,14 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
 
     @Override
     public void receiveAbsListView(AbsListView listView) {
-        View emptyView = findViewById(R.id.no_pc_found_layout);
+        View emptyView = ((View) listView.getParent()).findViewById(R.id.no_pc_found_layout);
+        View cloudButton = emptyView.findViewById(R.id.foghub_choose_cloud_pc);
+        cloudButton.setOnClickListener(v -> startActivity(FogHubCatalogActivity.forComputers(this)));
+        UiHelper.applyStatusBarPadding(emptyView);
         listView.setEmptyView(emptyView);
         listView.setAdapter(pcGridAdapter);
-        if (emptyView != null && emptyView.getVisibility() == View.VISIBLE && !emptyView.isInTouchMode()) {
-            emptyView.findViewById(R.id.foghub_choose_cloud_pc).requestFocus();
+        if (emptyView.getVisibility() == View.VISIBLE && !emptyView.isInTouchMode()) {
+            cloudButton.requestFocus();
         }
         listView.setOnItemClickListener(new OnItemClickListener() {
             @Override

@@ -1,11 +1,7 @@
 package com.limelight.foghub;
 
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.os.Bundle;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
@@ -25,6 +21,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import static com.limelight.foghub.FogHubDisplay.setOptional;
 
 final class FogHubPcLibrary {
     final int pcId;
@@ -150,34 +148,15 @@ final class FogHubPcLibrary {
             host.setTitle(name);
         }
         screen.findViewById(R.id.foghub_library_pc).setVisibility(View.VISIBLE);
-        int state = pc.optInt("status", -1);
-        String label = FogHubDisplay.text(pc, "status_text");
-        if (state == 1) label = host.getString(R.string.foghub_library_online);
-        else if (state == 5) label = host.getString(R.string.foghub_library_busy);
-        else if ("Офлайн".equalsIgnoreCase(label) || "Оффлайн".equalsIgnoreCase(label) ||
-                "Не в сети".equalsIgnoreCase(label) || "Offline".equalsIgnoreCase(label)) {
-            label = host.getString(R.string.foghub_library_offline);
-        }
+        String label = FogHubDisplay.pcStatus(host, pc);
         String region = FogHubDisplay.text(pc, "region_name");
         String details = FogHubDisplay.details(label, region);
         TextView status = screen.findViewById(R.id.foghub_library_state);
-        if (label.isEmpty()) status.setText(region);
-        else {
-            SpannableString marked = new SpannableString("●  " + details);
-            int color = state == 1 ? FogHubDisplay.accent(host) : state == 5 ? 0xFFFFC16B : Color.GRAY;
-            marked.setSpan(new ForegroundColorSpan(color), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            status.setText(marked);
-        }
-        status.setVisibility(details.isEmpty() ? View.GONE : View.VISIBLE);
+        setOptional(status, label.isEmpty() ? region : FogHubDisplay.withPcStatusDot(host, pc, details));
         status.setContentDescription(details);
-        String gpu = FogHubDisplay.text(pc, "gpu");
-        TextView hardware = screen.findViewById(R.id.foghub_library_gpu);
-        hardware.setText(gpu);
-        hardware.setVisibility(gpu.isEmpty() ? View.GONE : View.VISIBLE);
+        setOptional(screen.findViewById(R.id.foghub_library_gpu), FogHubDisplay.text(pc, "gpu"));
         long price = FogHubPcFilter.price(pc);
-        TextView rate = screen.findViewById(R.id.foghub_library_rate);
-        rate.setVisibility(price < 0 ? View.GONE : View.VISIBLE);
-        if (price >= 0) rate.setText(FogHubDisplay.rate(host, price));
+        setOptional(screen.findViewById(R.id.foghub_library_rate), price < 0 ? null : FogHubDisplay.rate(host, price));
     }
 
     private void showGames() {
@@ -210,9 +189,7 @@ final class FogHubPcLibrary {
         screen.findViewById(R.id.foghub_library_notice).setVisibility(loading || message != null ? View.VISIBLE : View.GONE);
         screen.findViewById(R.id.foghub_library_loading).setVisibility(loading ? View.VISIBLE : View.GONE);
         screen.findViewById(R.id.foghub_library_retry).setVisibility(error == null ? View.GONE : View.VISIBLE);
-        TextView detail = screen.findViewById(R.id.foghub_library_message);
-        detail.setText(message);
-        detail.setVisibility(message == null ? View.GONE : View.VISIBLE);
+        setOptional(screen.findViewById(R.id.foghub_library_message), message);
         list.setVisibility(adapter.rows.isEmpty() ? View.GONE : View.VISIBLE);
     }
 

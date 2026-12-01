@@ -7,13 +7,13 @@
     <string name="foghub_search_pcs">Поиск ПК по имени</string>
     <string name="foghub_catalog_load_cancelled">Загрузка списка ПК остановлена.</string>
     <string name="foghub_search_minimum">Введите не меньше трёх символов для поиска.</string>
-    <string name="foghub_all_games">Все</string>
-    <string name="foghub_rpg">РПГ</string>
-    <string name="foghub_racing">Гонки</string>
     <string name="foghub_games_empty">Игры не найдены</string>
     <string name="foghub_find_pcs">Найти компьютеры</string>
     <string name="foghub_game_number">Игра №%1$d</string>
     <string name="foghub_pc_number">ПК №%1$d</string>
+    <string name="foghub_pc_online">Онлайн</string>
+    <string name="foghub_pc_offline">Офлайн</string>
+    <string name="foghub_pc_busy">Занят</string>
     <string name="foghub_pcs_empty">Компьютеры не найдены</string>
     <string name="foghub_catalog_all_pcs">Все</string>
     <string name="foghub_catalog_favorite_pcs">Избранные</string>
@@ -23,9 +23,7 @@
     <string name="foghub_catalog_pc_favorite_actions">Настроить избранное для %1$s</string>
     <string name="foghub_all_regions">Все регионы</string>
     <string name="foghub_region_number">Регион %1$d</string>
-    <string name="foghub_catalog_game_filters">Фильтры игр</string>
     <string name="foghub_catalog_pc_filters">Фильтры компьютеров</string>
-    <string name="foghub_catalog_collection">Подборка</string>
     <string name="foghub_catalog_region">Регион</string>
     <string name="foghub_catalog_max_ping">Максимальный пинг FogHub, мс</string>
     <string name="foghub_catalog_max_price">Максимальная цена за час, ₽</string>
@@ -42,7 +40,6 @@
     <string name="foghub_catalog_game_pc_empty">Пока нет ПК с игрой</string>
     <string name="foghub_catalog_star">★ %1$s</string>
     <string name="foghub_catalog_pc_metrics_description">Пинг FogHub: %1$s. Рейтинг ПК: %2$s.</string>
-    <string name="foghub_catalog_any_name">Название игры</string>
     <plurals name="foghub_game_pc_count">
         <item quantity="one">Игра есть на %1$d ПК</item>
         <item quantity="few">Игра есть на %1$d ПК</item>
