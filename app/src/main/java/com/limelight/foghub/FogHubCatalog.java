@@ -2,7 +2,9 @@ package com.limelight.foghub;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.pm.PackageManager;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -287,7 +289,7 @@ final class FogHubCatalog {
 
     private void bindSearch(SearchView field, String value, Consumer<String> changed) {
         search = field;
-        limitSearchInput(field);
+        configureSearchInput(field);
         field.setQuery(value, false);
         field.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override public boolean onQueryTextChange(String input) {
@@ -305,15 +307,23 @@ final class FogHubCatalog {
         });
     }
 
-    static void limitSearchInput(View view) {
+    static void configureSearchInput(View view) {
         if (view instanceof EditText) {
             EditText field = (EditText) view;
             InputFilter[] filters = Arrays.copyOf(field.getFilters(), field.getFilters().length + 1);
             filters[filters.length - 1] = new InputFilter.LengthFilter(MAX_QUERY);
             field.setFilters(filters);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                    field.getContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+                // SearchView's editor click refreshes suggestions. A TV remote needs it to show the keyboard.
+                field.setOnClickListener(v -> {
+                    InputMethodManager ime = v.getContext().getSystemService(InputMethodManager.class);
+                    if (ime != null) ime.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT);
+                });
+            }
         } else if (view instanceof ViewGroup) {
             ViewGroup parent = (ViewGroup) view;
-            for (int i = 0; i < parent.getChildCount(); i++) limitSearchInput(parent.getChildAt(i));
+            for (int i = 0; i < parent.getChildCount(); i++) configureSearchInput(parent.getChildAt(i));
         }
     }
 

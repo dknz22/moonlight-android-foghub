@@ -65,7 +65,7 @@ final class FogHubPcLibrary {
         list.setRecyclerListener(row -> artwork.cancel(row.findViewById(R.id.foghub_art)));
         list.setAdapter(adapter);
         search = screen.findViewById(R.id.foghub_library_search);
-        FogHubCatalog.limitSearchInput(search);
+        FogHubCatalog.configureSearchInput(search);
         search.setQuery(query, false);
         search.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override public boolean onQueryTextChange(String value) {
