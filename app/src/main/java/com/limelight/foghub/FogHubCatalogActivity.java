@@ -15,6 +15,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -537,11 +538,14 @@ public final class FogHubCatalogActivity extends Activity {
             String launcher = FogHubDisplay.launcher(gameInfo, gameId);
             if (!launcher.isEmpty()) row(rows, R.string.foghub_launcher, launcher);
         }
+        Button button = panel.findViewById(R.id.foghub_connect_button);
+        ScrollView scroll = panel.findViewById(R.id.foghub_quote_scroll);
         int minutes = data.optInt("bonus_minutes");
         if (minutes > 0) {
             RadioGroup choices = body.findViewById(R.id.foghub_bonus_choices);
-            ((RadioButton) choices.findViewById(R.id.foghub_bonus_spend)).setText(
-                    getString(R.string.foghub_spend_minutes, minutes));
+            RadioButton spend = choices.findViewById(R.id.foghub_bonus_spend);
+            spend.setText(getString(R.string.foghub_spend_minutes, minutes));
+            bindBonusNavigation(spend, button, scroll);
             choices.check((useBonus != null ? useBonus : data.optBoolean("use_bonus"))
                     ? R.id.foghub_bonus_spend : R.id.foghub_bonus_earn);
             choices.setOnCheckedChangeListener((group, id) -> useBonus = id == R.id.foghub_bonus_spend);
@@ -551,7 +555,6 @@ public final class FogHubCatalogActivity extends Activity {
             row(rows, R.string.foghub_quote_bonus, String.valueOf(minutes));
         }
         if (data.optBoolean("insecure")) note(body, getString(R.string.foghub_quote_insecure));
-        Button button = panel.findViewById(R.id.foghub_connect_button);
         FogHubDisplay.primary(button);
         button.setOnClickListener(v -> connect(canResume));
         if (canResume) {
@@ -571,13 +574,24 @@ public final class FogHubCatalogActivity extends Activity {
             button.setEnabled(false);
             panel.findViewById(R.id.foghub_pair_again).setVisibility(View.GONE);
         }
-        if (offset > 0) {
-            ScrollView scroll = panel.findViewById(R.id.foghub_quote_scroll);
-            scroll.post(() -> scroll.scrollTo(0, offset));
-        }
+        if (offset > 0) scroll.post(() -> scroll.scrollTo(0, offset));
         View target = focusId == View.NO_ID ? null : panel.findViewById(focusId);
         if (target != null && target.isShown() && !target.isInTouchMode()) target.requestFocus();
         refresh.setAction(this::loadQuote);
+    }
+
+    private static void bindBonusNavigation(RadioButton spend, Button connect, ScrollView details) {
+        // The action sits outside the ScrollView. Further Down presses can still scroll the terms.
+        View.OnKeyListener down = (view, keyCode, event) -> {
+            if (keyCode != KeyEvent.KEYCODE_DPAD_DOWN || event.getAction() != KeyEvent.ACTION_DOWN
+                    || !event.hasNoModifiers()) return false;
+            if (view == spend) return connect.isEnabled() && connect.requestFocus(View.FOCUS_DOWN);
+            if (!details.canScrollVertically(1)) return false;
+            details.smoothScrollBy(0, details.getMaxScrollAmount());
+            return true;
+        };
+        spend.setOnKeyListener(down);
+        connect.setOnKeyListener(down);
     }
 
     private void rentalState(LinearLayout rows) {
