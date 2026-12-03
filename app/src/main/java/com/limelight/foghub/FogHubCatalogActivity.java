@@ -518,6 +518,10 @@ public final class FogHubCatalogActivity extends Activity {
         String subtitle = FogHubDisplay.pcDetails(pc);
         details.setText(subtitle);
         if (subtitle.isEmpty()) details.setVisibility(View.GONE);
+        TextView balance = body.findViewById(R.id.foghub_quote_balance);
+        balance.setText(getString(R.string.foghub_balance, FogHubDisplay.money(this, data.optLong("balance"))));
+        body.findViewById(R.id.foghub_quote_top_up).setOnClickListener(v ->
+                startActivity(FogHubBalanceActivity.open(this, true)));
         LinearLayout rows = body.findViewById(R.id.foghub_quote_rows);
         row(rows, R.string.foghub_pc_state, TextUtils.isEmpty(pcStatus) ? getString(R.string.foghub_value_unknown) : pcStatus);
         rentalState(rows);
@@ -527,7 +531,6 @@ public final class FogHubCatalogActivity extends Activity {
             terms.setText(getString(R.string.foghub_new_rental, rate));
             terms.setVisibility(View.VISIBLE);
         } else row(rows, R.string.foghub_quote_price, rate);
-        row(rows, R.string.foghub_quote_balance, FogHubDisplay.money(this, data.optLong("balance")));
         row(rows, R.string.foghub_ping_label, FogHubDisplay.ping(this, pc));
         row(rows, R.string.foghub_rating_label, FogHubDisplay.rating(this, pc, "rating_total"));
         String hardware = FogHubDisplay.rating(this, pc, "rating_hardware");

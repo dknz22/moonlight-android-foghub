@@ -39,6 +39,79 @@ public class FogHubApiTest {
 
     private final FogHubApi api = FogHubApi.get();
 
+    @Test public void bookingCancellationUsesTheBookingIdInTheQueryAndNoPayload() throws IOException {
+        Request request = api.call(DELETE_BOOKING, "player", null, Map.of("id", "500")).request();
+        assertEquals("DELETE", request.method());
+        assertEquals("https://foghub.ru/gamer/pc/book?id=500", request.url().toString());
+        assertEquals("Bearer player", request.header("Authorization"));
+        assertEquals(0, request.body().contentLength());
+        assertNull(request.body().contentType());
+        assertThrows(IllegalArgumentException.class, () -> api.call(DELETE_BOOKING, null, null));
+        assertThrows(IllegalArgumentException.class, () -> api.call(DELETE_BOOKING, "player", new JSONObject()));
+    }
+
+    @Test public void topUpPlansCanArriveWithoutPageMetadataWhileOperationValuesStaySigned() throws Exception {
+        JSONObject item = new JSONObject().put("id", 1).put("price", 500).put("bonus", 50);
+        JSONObject page = new JSONObject().put("items", new JSONArray().put(item));
+        assertEquals(500, parse(PLANS, 200, page.toString()).getJSONArray("items").getJSONObject(0).getInt("price"));
+        item.put("price", "500");
+        assertThrows(FogHubApi.ApiException.class, () -> parse(PLANS, 200, page.toString()));
+        item.put("value", -5000).put("type", 2).put("date_in", "02.12.2026 18:00:00");
+        page.put("_meta", new JSONObject().put("currentPage", 1).put("pageCount", 1));
+        assertEquals(-5000, parse(OPERATIONS, 200, page.toString())
+                .getJSONArray("items").getJSONObject(0).getLong("value"));
+    }
+
+    @Test public void paymentAndBookingMutationsAreNeverReplayed() throws Exception {
+        assertMutationSentOnce(PAY, "player", new JSONObject().put("plan_id", 1));
+        assertMutationSentOnce(CREATE_BOOKING, "player", new JSONObject().put("pc_id", 5038));
+        assertMutationSentOnce(UPDATE_BOOKING, "player", new JSONObject().put("id", 500));
+        assertMutationSentOnce(DELETE_BOOKING, "player", null);
+    }
+
+    @Test public void balanceAndSchedulingRoutesRequireTheCurrentAccount() {
+        assertRequest(OPERATIONS, "GET", "user/operations", "player");
+        assertRequest(PLANS, "GET", "user/plans", "player");
+        assertRequest(PAY, "POST", "user/pay", "player");
+        assertRequest(PC_BOOKING_INFO, "GET", "pc/view", "player");
+        assertRequest(BOOKINGS, "GET", "pc/bookings", "player");
+        assertRequest(CREATE_BOOKING, "POST", "pc/book", "player");
+        assertRequest(UPDATE_BOOKING, "PATCH", "pc/book", "player");
+    }
+
+    @Test public void onlyIdentifiableBookingsWithAnExplicitOwnerFlagReachTheSchedule() throws Exception {
+        JSONObject booking = new JSONObject().put("id", 500L).put("pc_id", 123).put("status", 1)
+                .put("date_start", "02.12.2026 18:00:00").put("date_end", JSONObject.NULL)
+                .put("length", 2).put("is_own", false);
+        JSONObject page = new JSONObject().put("items", new JSONArray().put(booking))
+                .put("_meta", new JSONObject().put("currentPage", 1).put("pageCount", 1));
+        JSONObject saved = new JSONObject().put("result", "success").put("booking", booking);
+        parse(BOOKINGS, 200, page.toString());
+        parse(CREATE_BOOKING, 201, saved.toString());
+        booking.put("is_own", "false");
+        assertThrows(FogHubApi.ApiException.class, () -> parse(BOOKINGS, 200, page.toString()));
+        assertThrows(FogHubApi.ApiException.class, () -> parse(UPDATE_BOOKING, 200, saved.toString()));
+    }
+
+    @Test public void enabledBookingRequiresExplicitRulesBeforeShowingTheFeeOrAcceptingAnHour() throws Exception {
+        JSONObject rules = new JSONObject().put("enabled", false);
+        JSONObject response = new JSONObject().put("result", "success").put("can_book", false)
+                .put("pc", new JSONObject().put("id", 5038).put("booking", rules));
+        parse(PC_BOOKING_INFO, 200, response.toString());
+        rules.put("enabled", true).put("can_book", true).put("max_length", 24)
+                .put("days", 2).put("delay", 5).put("penalty", 0);
+        parse(PC_BOOKING_INFO, 200, response.toString());
+        for (String required : new String[]{"enabled", "can_book", "max_length", "days", "delay", "penalty"}) {
+            Object value = rules.remove(required);
+            assertThrows(required, FogHubApi.ApiException.class, () -> parse(PC_BOOKING_INFO, 200, response.toString()));
+            rules.put(required, value);
+        }
+        rules.put("penalty", -10);
+        assertThrows(FogHubApi.ApiException.class, () -> parse(PC_BOOKING_INFO, 200, response.toString()));
+        rules.put("penalty", "20");
+        assertThrows(FogHubApi.ApiException.class, () -> parse(PC_BOOKING_INFO, 200, response.toString()));
+    }
+
     @Test public void favoritePcSelectionAlwaysUsesTheSignedInPlayersList() {
         Map<String, String> filter = Map.of("gameId", "4", "region", "2", "page", "3", "mode", "0");
         Request request = api.call(FAVORITE_PCS, "player", null, filter).request();
@@ -65,7 +138,7 @@ public class FogHubApiTest {
         assertEquals("Хороший пинг", parse(SET_PC_FAVORITE, 200, reply.toString()).getString("comment"));
         reply.put("is_favorite", "false");
         assertThrows(FogHubApi.ApiException.class, () -> parse(SET_PC_FAVORITE, 200, reply.toString()));
-        assertPostSentOnce(SET_PC_FAVORITE, "account", new JSONObject().put("id", 93).put("remove", true));
+        assertMutationSentOnce(SET_PC_FAVORITE, "account", new JSONObject().put("id", 93).put("remove", true));
     }
 
     @Test
@@ -76,8 +149,8 @@ public class FogHubApiTest {
         assertRequest(SAVE_SESSION_REVIEW, "POST", "session/review", "account");
         assertRequest(CLOSE_SESSION, "POST", "session/close", "account");
         JSONObject body = new JSONObject().put("id", 1000);
-        assertPostSentOnce(CLOSE_SESSION, "account", body);
-        assertPostSentOnce(SAVE_SESSION_REVIEW, "account", body.put("rating", 4));
+        assertMutationSentOnce(CLOSE_SESSION, "account", body);
+        assertMutationSentOnce(SAVE_SESSION_REVIEW, "account", body.put("rating", 4));
     }
 
     @Test
@@ -217,35 +290,6 @@ public class FogHubApiTest {
         assertEquals(Boolean.FALSE, sent.get("resume"));
     }
 
-    private Request request(FogHubApi.Endpoint endpoint) {
-        switch (endpoint) {
-            case GAMES:
-            case GAME_SEARCH:
-            case GAME:
-            case PCS:
-                return api.call(endpoint, null, null).request();
-            case ME:
-            case NOTIFICATIONS:
-            case FAVORITE_PCS:
-            case PC_FAVORITE_INFO:
-            case PLAY_INFO:
-            case PLAY_SUCCESS:
-            case SESSIONS:
-            case SESSION:
-            case SESSION_REVIEW:
-                return api.call(endpoint, "account", null).request();
-            case UPDATE:
-            case UPDATE_NOTIFICATIONS:
-            case SET_PC_FAVORITE:
-            case PLAY:
-            case SAVE_SESSION_REVIEW:
-            case CLOSE_SESSION:
-                return api.call(endpoint, "account", new JSONObject()).request();
-            default:
-                return api.call(endpoint, null, new JSONObject()).request();
-        }
-    }
-
     private JSONObject parse(FogHubApi.Endpoint endpoint, int status, String body) throws IOException {
         AtomicBoolean closed = new AtomicBoolean();
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
@@ -263,7 +307,7 @@ public class FogHubApiTest {
 
     private Response response(FogHubApi.Endpoint endpoint, int status, InputStream input, int length) {
         return new Response.Builder()
-                .request(request(endpoint))
+                .request(new Request.Builder().url("https://foghub.ru/gamer/").tag(FogHubApi.Endpoint.class, endpoint).build())
                 .protocol(Protocol.HTTP_1_1)
                 .code(status)
                 .message("")
@@ -476,15 +520,15 @@ public class FogHubApiTest {
 
     @Test
     public void loginIsSentOnlyOnceEvenOnRetryAfterZero() throws Exception {
-        assertPostSentOnce(LOGIN, null, new JSONObject().put("login", "player"));
+        assertMutationSentOnce(LOGIN, null, new JSONObject().put("login", "player"));
     }
 
     @Test
     public void paidStartIsSentOnlyOnceEvenOnRetryAfterZero() throws Exception {
-        assertPostSentOnce(PLAY, "account", new JSONObject().put("id", 123).put("gameId", 460).put("pin", "0123"));
+        assertMutationSentOnce(PLAY, "account", new JSONObject().put("id", 123).put("gameId", 460).put("pin", "0123"));
     }
 
-    private void assertPostSentOnce(FogHubApi.Endpoint endpoint, String bearer, JSONObject body) throws Exception {
+    private void assertMutationSentOnce(FogHubApi.Endpoint endpoint, String bearer, JSONObject body) throws Exception {
         try (MockWebServer server = new MockWebServer()) {
             server.start();
             server.enqueue(new MockResponse.Builder().code(503).addHeader("Retry-After", "0").build());
@@ -493,7 +537,8 @@ public class FogHubApiTest {
                 assertEquals(503, response.code());
             }
             assertEquals(1, server.getRequestCount());
-            assertEquals("application/json", server.takeRequest(1, TimeUnit.SECONDS).getHeaders().get("Content-Type"));
+            assertEquals(body == null ? null : "application/json",
+                    server.takeRequest(1, TimeUnit.SECONDS).getHeaders().get("Content-Type"));
         }
     }
 

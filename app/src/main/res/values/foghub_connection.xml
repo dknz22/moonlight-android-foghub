@@ -16,7 +16,6 @@
     <string name="foghub_launcher">Launcher</string>
     <string name="foghub_value_unknown" translatable="false">—</string>
     <string name="foghub_quote_price">Price</string>
-    <string name="foghub_quote_balance">Balance</string>
     <string name="foghub_quote_bonus">Bonus minutes</string>
     <string name="foghub_earn_minutes">Earn minutes</string>
     <string name="foghub_spend_minutes">Use bonus time · %1$d min</string>

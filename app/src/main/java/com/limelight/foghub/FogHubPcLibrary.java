@@ -56,6 +56,8 @@ final class FogHubPcLibrary {
         FogHubDisplay.primary(action);
         action.setText(signedIn ? R.string.foghub_library_rent : R.string.foghub_library_sign_in);
         action.setOnClickListener(v -> rent.run());
+        screen.findViewById(R.id.foghub_library_schedule).setOnClickListener(v ->
+                host.startActivity(FogHubBookingsActivity.forPc(host, pcId, name)));
         screen.findViewById(R.id.foghub_library_retry).setOnClickListener(v -> load());
 
         list = screen.findViewById(R.id.foghub_library_list);
@@ -92,7 +94,12 @@ final class FogHubPcLibrary {
         }
         if (!screen.isInTouchMode()) {
             if (focusId == R.id.foghub_library_search) search.requestFocus();
-            else if (focusId != R.id.foghub_library_list) action.requestFocus();
+            else if (focusId == R.id.foghub_library_schedule) {
+                if (library != null) {
+                    View schedule = screen.findViewById(focusId);
+                    (schedule.isShown() ? schedule : action).requestFocus();
+                }
+            } else if (focusId != R.id.foghub_library_list) action.requestFocus();
         }
         host.refresh.setAction(this::load);
         load();
@@ -157,6 +164,17 @@ final class FogHubPcLibrary {
         setOptional(screen.findViewById(R.id.foghub_library_gpu), FogHubDisplay.text(pc, "gpu"));
         long price = FogHubPcFilter.price(pc);
         setOptional(screen.findViewById(R.id.foghub_library_rate), price < 0 ? null : FogHubDisplay.rate(host, price));
+        JSONObject booking = pc.optJSONObject("booking");
+        boolean enabled = booking != null && booking.optBoolean("enabled");
+        View schedule = screen.findViewById(R.id.foghub_library_schedule);
+        View rent = screen.findViewById(R.id.foghub_library_rent);
+        boolean moveFocus = !enabled && schedule.isFocused();
+        schedule.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        rent.setNextFocusLeftId(enabled ? schedule.getId() : R.id.foghub_library_search);
+        if (moveFocus) rent.requestFocus();
+        else if (screen.isFocused() && !screen.isInTouchMode() && focusId == schedule.getId()) {
+            (enabled ? schedule : rent).requestFocus();
+        }
     }
 
     private void showGames() {
@@ -238,6 +256,7 @@ final class FogHubPcLibrary {
         rememberPosition();
         if (search.hasFocus()) focusId = R.id.foghub_library_search;
         else if (list.hasFocus()) focusId = R.id.foghub_library_list;
+        else if (screen.findViewById(R.id.foghub_library_schedule).isFocused()) focusId = R.id.foghub_library_schedule;
         else if (!screen.isFocused()) focusId = R.id.foghub_library_rent;
     }
 

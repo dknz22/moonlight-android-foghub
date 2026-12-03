@@ -66,7 +66,17 @@
                 android:nextFocusRight="@id/foghub_library_rent" android:nextFocusDown="@id/foghub_library_rent" />
         </LinearLayout>
     </LinearLayout>
-    <Button android:id="@id/foghub_library_rent" android:layout_width="match_parent" android:layout_height="wrap_content"
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:layout_marginBottom="4dp"
-        android:minHeight="52dp" android:nextFocusLeft="@id/foghub_library_search" android:nextFocusUp="@id/foghub_library_list" />
+        android:baselineAligned="false" android:orientation="horizontal">
+        <Button android:id="@+id/foghub_library_schedule" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:minWidth="0dp" android:minHeight="52dp"
+            android:foreground="@drawable/foghub_button_focus_ring" android:visibility="gone"
+            android:textAllCaps="false" android:text="@string/foghub_schedule"
+            android:nextFocusRight="@id/foghub_library_rent" android:nextFocusUp="@id/foghub_library_list" />
+        <Button android:id="@id/foghub_library_rent" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:minWidth="0dp" android:minHeight="52dp"
+            android:foreground="@drawable/foghub_button_focus_ring"
+            android:nextFocusLeft="@id/foghub_library_search" android:nextFocusUp="@id/foghub_library_list" />
+    </LinearLayout>
 </LinearLayout>

@@ -11,6 +11,15 @@
             <include layout="@layout/foghub_pc_heading" />
             <TextView android:id="@+id/foghub_pc_details"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/foghub_quote_balance"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                <Button android:id="@+id/foghub_quote_top_up" style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:textAllCaps="false" android:text="@string/foghub_top_up"
+                    android:foreground="@drawable/foghub_button_focus_ring" />
+            </LinearLayout>
             <RadioGroup android:id="@+id/foghub_bonus_choices"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" android:orientation="vertical" android:visibility="gone">

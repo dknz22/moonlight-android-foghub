@@ -13,7 +13,6 @@
     <string name="foghub_hardware_rating">Оценка железа</string>
     <string name="foghub_launcher">Лаунчер</string>
     <string name="foghub_quote_price">Стоимость</string>
-    <string name="foghub_quote_balance">Баланс</string>
     <string name="foghub_quote_bonus">Бонусные минуты</string>
     <string name="foghub_earn_minutes">Накапливать минуты</string>
     <string name="foghub_spend_minutes">Использовать бонусы · %1$d мин</string>

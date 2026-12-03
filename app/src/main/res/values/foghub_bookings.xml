@@ -1,0 +1,36 @@
+<resources>
+    <item type="id" name="foghub_booking_date"/>
+    <item type="id" name="foghub_booking_hour"/>
+    <item type="id" name="foghub_booking_length"/>
+    <item type="id" name="foghub_booking_submit"/>
+    <item type="id" name="foghub_booking_slot"/>
+    <string name="foghub_schedule">Schedule</string>
+    <string name="foghub_booking_new">New booking</string>
+    <string name="foghub_booking_edit_title">Edit booking</string>
+    <string name="foghub_booking_timezone">Moscow time (MSK)</string>
+    <string name="foghub_booking_disabled">Bookings are turned off for this PC.</string>
+    <string name="foghub_booking_unavailable">You can view this schedule. New bookings are unavailable.</string>
+    <string name="foghub_booking_empty">No upcoming bookings.</string>
+    <string name="foghub_booking_occupied">Reserved</string>
+    <string name="foghub_booking_own">Your booking</string>
+    <string name="foghub_booking_create">Book</string>
+    <string name="foghub_booking_edit">Edit</string>
+    <string name="foghub_booking_cancel">Cancel booking</string>
+    <string name="foghub_booking_save">Save</string>
+    <string name="foghub_booking_cancel_question">Cancel your booking?</string>
+    <string name="foghub_booking_date_label">Date</string>
+    <string name="foghub_booking_hour_label">Start</string>
+    <string name="foghub_booking_length_label">Duration</string>
+    <string name="foghub_booking_hours">%1$d h</string>
+    <string name="foghub_booking_delay">Late arrival allowance</string>
+    <string name="foghub_booking_minutes">%1$d min</string>
+    <string name="foghub_booking_penalty">Missed booking fee</string>
+    <string name="foghub_booking_invalid_slot">Select a future hour and a duration within this PC’s limits.</string>
+    <string name="foghub_booking_changed">The booking has changed. Check the updated schedule.</string>
+    <string name="foghub_booking_checking">Checking the schedule…</string>
+    <string name="foghub_booking_saved">Booking saved.</string>
+    <string name="foghub_booking_cancelled">Booking cancelled.</string>
+    <string name="foghub_booking_found">The schedule shows your booking for the selected time.</string>
+    <string name="foghub_booking_gone">This booking is no longer on the schedule.</string>
+    <string name="foghub_booking_unconfirmed">FogHub did not confirm the change. Check the updated schedule before trying again.</string>
+</resources>

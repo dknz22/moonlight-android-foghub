@@ -90,7 +90,7 @@ public final class FogHubActivity extends Activity {
     static final String FOR_SIGN_IN = "foghub.signIn", SELECTED_TAB = "foghub.tab";
     static final String CHANGED_PC = "foghub.changedPc", CHANGED_PCS = "foghub.changedPcs";
     private final LinkedHashSet<Integer> changedPcs = new LinkedHashSet<>();
-    private static final int HISTORY = 1;
+    private static final int HISTORY = 1, BALANCE = 2;
     private Bundle pendingDraft;
     private final List<Consumer<Bundle>> draftFields = new ArrayList<>();
 
@@ -373,7 +373,10 @@ public final class FogHubActivity extends Activity {
             TextView name = new TextView(this, null, android.R.attr.textAppearanceLarge);
             name.setText(user.optString("login"));
             fields.addView(name);
-            note(getString(R.string.foghub_balance, FogHubDisplay.money(this, user.optLong("balance"))));
+            Button balance = new Button(this);
+            addButton(balance, R.string.foghub_balance_title,
+                    () -> startActivityForResult(FogHubBalanceActivity.open(this, false), BALANCE));
+            balance.setText(getString(R.string.foghub_balance, FogHubDisplay.money(this, user.optLong("balance"))));
             button(R.string.foghub_session_history,
                     () -> startActivityForResult(new Intent(this, FogHubSessionsActivity.class), HISTORY));
             button(R.string.foghub_edit_profile, () -> forms.editProfile(user));
@@ -389,7 +392,7 @@ public final class FogHubActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request != HISTORY || result == RESULT_CANCELED) return;
+        if ((request != HISTORY && request != BALANCE) || result == RESULT_CANCELED) return;
         if (result == RESULT_OK && data != null && owner != null && owner.equals(session.revision())) {
             collectChangedPcs(changedPcs, data.getIntArrayExtra(CHANGED_PCS));
             int id = data.getIntExtra(CHANGED_PC, 0);

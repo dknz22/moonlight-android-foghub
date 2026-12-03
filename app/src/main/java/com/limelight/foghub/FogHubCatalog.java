@@ -313,17 +313,20 @@ final class FogHubCatalog {
             InputFilter[] filters = Arrays.copyOf(field.getFilters(), field.getFilters().length + 1);
             filters[filters.length - 1] = new InputFilter.LengthFilter(MAX_QUERY);
             field.setFilters(filters);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-                    field.getContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
-                // SearchView's editor click refreshes suggestions. A TV remote needs it to show the keyboard.
-                field.setOnClickListener(v -> {
-                    InputMethodManager ime = v.getContext().getSystemService(InputMethodManager.class);
-                    if (ime != null) ime.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT);
-                });
-            }
+            enableTvKeyboard(field);
         } else if (view instanceof ViewGroup) {
             ViewGroup parent = (ViewGroup) view;
             for (int i = 0; i < parent.getChildCount(); i++) configureSearchInput(parent.getChildAt(i));
+        }
+    }
+
+    static void enableTvKeyboard(EditText field) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                field.getContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            field.setOnClickListener(v -> {
+                InputMethodManager ime = v.getContext().getSystemService(InputMethodManager.class);
+                if (ime != null) ime.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT);
+            });
         }
     }
 

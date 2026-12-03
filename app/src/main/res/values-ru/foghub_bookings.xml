@@ -1,0 +1,31 @@
+<resources>
+    <string name="foghub_schedule">Расписание</string>
+    <string name="foghub_booking_new">Новая бронь</string>
+    <string name="foghub_booking_edit_title">Изменить бронь</string>
+    <string name="foghub_booking_timezone">Время московское (МСК)</string>
+    <string name="foghub_booking_disabled">Бронирование на этом ПК отключено.</string>
+    <string name="foghub_booking_unavailable">Вы можете посмотреть расписание. Создание брони недоступно.</string>
+    <string name="foghub_booking_empty">Предстоящих броней пока нет.</string>
+    <string name="foghub_booking_occupied">Занято</string>
+    <string name="foghub_booking_own">Ваша бронь</string>
+    <string name="foghub_booking_create">Забронировать</string>
+    <string name="foghub_booking_edit">Изменить</string>
+    <string name="foghub_booking_cancel">Отменить</string>
+    <string name="foghub_booking_save">Сохранить</string>
+    <string name="foghub_booking_cancel_question">Отменить вашу бронь?</string>
+    <string name="foghub_booking_date_label">Дата</string>
+    <string name="foghub_booking_hour_label">Начало</string>
+    <string name="foghub_booking_length_label">Длительность</string>
+    <string name="foghub_booking_hours">%1$d ч</string>
+    <string name="foghub_booking_delay">Допустимое опоздание</string>
+    <string name="foghub_booking_minutes">%1$d мин</string>
+    <string name="foghub_booking_penalty">Штраф за пропуск</string>
+    <string name="foghub_booking_invalid_slot">Выберите будущий час и длительность в пределах условий этого ПК.</string>
+    <string name="foghub_booking_changed">Бронь изменилась. Проверьте обновлённое расписание.</string>
+    <string name="foghub_booking_checking">Проверяем расписание…</string>
+    <string name="foghub_booking_saved">Бронь сохранена.</string>
+    <string name="foghub_booking_cancelled">Бронь отменена.</string>
+    <string name="foghub_booking_found">В расписании есть ваша бронь на выбранное время.</string>
+    <string name="foghub_booking_gone">Этой брони больше нет в расписании.</string>
+    <string name="foghub_booking_unconfirmed">FogHub не подтвердил изменение. Перед повтором проверьте обновлённое расписание.</string>
+</resources>

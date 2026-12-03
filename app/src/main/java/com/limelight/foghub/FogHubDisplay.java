@@ -163,7 +163,7 @@ final class FogHubDisplay {
         });
     }
 
-    static void row(LinearLayout rows, int label, String value) {
+    static LinearLayout row(LinearLayout rows, int label, String value) {
         Context context = rows.getContext();
         float density = rows.getResources().getDisplayMetrics().density;
         LinearLayout line = new LinearLayout(context);
@@ -179,6 +179,7 @@ final class FogHubDisplay {
         detail.setText(value == null ? context.getString(R.string.foghub_value_unknown) : value);
         line.addView(detail, new LinearLayout.LayoutParams(0, -2, 1));
         rows.addView(line);
+        return line;
     }
 
     static void primary(Button button) {
