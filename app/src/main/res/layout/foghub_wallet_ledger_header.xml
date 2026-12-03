@@ -1,0 +1,105 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/foghub_wallet_hero"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/foghub_balance_amount"
+            android:textColor="@color/foghub_wallet_mint"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/foghub_wallet_balance_amount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@android:color/white"
+            android:textSize="44sp" />
+
+        <TextView
+            android:id="@+id/foghub_wallet_balance_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/foghub_wallet_amber"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/foghub_wallet_balance_retry"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/foghub_wallet_outline"
+            android:foreground="@drawable/foghub_button_focus_ring"
+            android:minHeight="48dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/foghub_balance_refresh"
+            android:textAllCaps="false"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/foghub_wallet_top_up"
+            style="@style/FogHubWalletPrimary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:drawableStart="@drawable/ic_foghub_wallet_plus"
+            android:drawablePadding="9dp"
+            android:focusedByDefault="true"
+            android:text="@string/foghub_top_up" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:gravity="center_vertical"
+        android:paddingStart="4dp"
+        android:paddingEnd="2dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:text="@string/foghub_operations"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@id/foghub_open_filters"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/foghub_wallet_outline"
+            android:contentDescription="@string/foghub_filters"
+            android:foreground="@drawable/foghub_button_focus_ring"
+            android:padding="12dp"
+            android:src="@drawable/ic_foghub_filters" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/foghub_wallet_filter_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:textColor="@color/foghub_wallet_secondary"
+        android:visibility="gone" />
+</LinearLayout>

@@ -12,10 +12,8 @@
     <string name="foghub_plans_choose">Choose an amount</string>
     <string name="foghub_plans_empty">No top-up plans available.</string>
     <string name="foghub_plan_bonus">Bonus %1$s</string>
-    <string name="foghub_plan_no_bonus">No bonus</string>
     <string name="foghub_plan_changed">This plan is no longer available. Choose another amount.</string>
     <string name="foghub_receipt_email">Email for receipt</string>
-    <string name="foghub_email_invalid">Enter a valid email address.</string>
     <string name="foghub_amount_due">Amount to pay</string>
     <string name="foghub_pay">Continue to payment</string>
     <string name="foghub_payment_qr">Scan this code with your phone to pay.</string>

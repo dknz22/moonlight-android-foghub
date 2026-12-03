@@ -50,6 +50,8 @@ android {
             }
 
             applicationId "com.limelight"
+            versionName "12.2-foghub-beta.7"
+            versionCode = 322
             dimension "root"
             buildConfigField "boolean", "ROOT_BUILD", "false"
         }
@@ -144,10 +146,6 @@ android {
 androidComponents {
     onVariants(selector().withName("nonRootRelease")) { variant ->
         variant.applicationId.set("ru.foghub.moonlight")
-        variant.outputs.each { output ->
-            output.versionCode.set(322)
-            output.versionName.set("12.2-foghub-beta.7")
-        }
     }
 }
 

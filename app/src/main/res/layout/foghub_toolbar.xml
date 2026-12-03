@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ImageButton
+        android:id="@+id/settingsButton"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="70dp"
+        android:layout_height="65dp"
+        android:layout_weight="@integer/foghub_toolbar_icon_weight"
+        android:preferKeepClear="true"
+        android:scaleType="fitXY"
+        android:src="@drawable/ic_settings" />
+
+    <ImageButton
+        android:id="@+id/foghubAbout"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="70dp"
+        android:layout_height="65dp"
+        android:layout_weight="@integer/foghub_toolbar_icon_weight"
+        android:padding="0dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_foghub_book"
+        android:contentDescription="@string/foghub_about"
+        android:tooltipText="@string/foghub_about" />
+
+    <ImageButton
+        android:id="@+id/foghubAccount"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="70dp"
+        android:layout_height="65dp"
+        android:layout_weight="@integer/foghub_toolbar_icon_weight"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_foghub"
+        android:contentDescription="@string/foghub_name"
+        android:tooltipText="@string/foghub_name" />
+
+    <Space
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="@integer/foghub_toolbar_gap_weight" />
+
+    <ImageButton
+        android:id="@+id/manuallyAddPc"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="70dp"
+        android:layout_height="65dp"
+        android:layout_weight="@integer/foghub_toolbar_icon_weight"
+        android:preferKeepClear="true"
+        android:scaleType="fitXY"
+        android:src="@drawable/ic_add" />
+</merge>

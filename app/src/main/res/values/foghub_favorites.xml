@@ -13,6 +13,8 @@
     <string name="foghub_favorite_removed_elsewhere">This computer was removed from your favorites on FogHub. Your note is still below. Tap Add to favorites to keep it.</string>
 
     <style name="FogHubFavoriteDialog" parent="@android:style/Theme.Material.Dialog.MinWidth">
-        <item name="android:colorAccent">#80CBC4</item>
+        <item name="android:colorAccent">@color/foghub_wallet_mint</item>
+        <item name="android:colorBackground">@color/foghub_wallet_surface</item>
+        <item name="android:textColorSecondary">@color/foghub_wallet_secondary</item>
     </style>
 </resources>

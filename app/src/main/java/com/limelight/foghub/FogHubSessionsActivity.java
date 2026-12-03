@@ -1,10 +1,10 @@
 package com.limelight.foghub;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
@@ -45,6 +45,7 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.text.Collator;
+import java.text.DateFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -53,6 +54,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -64,7 +66,7 @@ import static com.limelight.foghub.FogHubDisplay.text;
 import static com.limelight.foghub.FogHubHistory.ACTIVE;
 import static com.limelight.foghub.FogHubHistory.CLOSED;
 
-public final class FogHubSessionsActivity extends Activity {
+public final class FogHubSessionsActivity extends FogHubInputActivity {
     static final int SIGN_IN_REQUIRED = RESULT_FIRST_USER;
     static final String SESSION_REVISION = "foghub.sessionRevision";
     static final String CLOSED_SESSION = "foghub.closedSession";
@@ -409,8 +411,18 @@ public final class FogHubSessionsActivity extends Activity {
     }
 
     private void showHistory(JSONArray items, int lastPage) {
-        if (filters.active()) {
-            action(content, R.string.foghub_history_filtered, this::openFilters, false);
+        Button filter = null;
+        if (filters.active() || getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            int label = filters.active() ? R.string.foghub_history_filtered : R.string.foghub_filters;
+            filter = action(content, label, this::openFilters, false);
+            filter.setId(R.id.foghub_open_filters);
+            filter.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_foghub_filters, 0, 0, 0);
+            filter.setCompoundDrawablePadding(dp(8));
+            filter.setBackgroundResource(R.drawable.foghub_navigation_item);
+            LinearLayout.LayoutParams placement = new LinearLayout.LayoutParams(-2, -2);
+            placement.gravity = Gravity.END;
+            placement.setMarginEnd(dp(16));
+            filter.setLayoutParams(placement);
         }
         if (items.length() == 0) {
             LinearLayout empty = sheet();
@@ -418,28 +430,14 @@ public final class FogHubSessionsActivity extends Activity {
             if (filters.active()) action(empty, R.string.foghub_filter_reset, () -> apply(new Filters()), false);
             return;
         }
-        historyList = new ListView(this);
-        historyList.setAdapter(new BaseAdapter() {
-            @Override public int getCount() { return items.length(); }
-            @Override public JSONObject getItem(int position) { return items.optJSONObject(position); }
-            @Override public long getItemId(int position) { return getItem(position).optLong("id"); }
-            @Override public boolean hasStableIds() { return true; }
-            @Override public View getView(int position, View row, ViewGroup parent) {
-                if (row == null) row = getLayoutInflater().inflate(R.layout.foghub_session_row, parent, false);
-                JSONObject session = getItem(position);
-                ((TextView) row.findViewById(R.id.foghub_row_name)).setText(pc(session));
-                TextView details = row.findViewById(R.id.foghub_row_details);
-                String subtitle = FogHubDisplay.details(game(session), text(session, "date_start"));
-                details.setText(subtitle);
-                details.setVisibility(subtitle.isEmpty() ? View.GONE : View.VISIBLE);
-                TextView state = row.findViewById(R.id.foghub_session_state);
-                state.setText(status(session));
-                state.setTextColor(session.optInt("status") == ACTIVE ? FogHubDisplay.accent(FogHubSessionsActivity.this)
-                        : details.getCurrentTextColor());
-                ((TextView) row.findViewById(R.id.foghub_row_rate)).setText(cost(session));
-                return row;
-            }
-        });
+        View panel = getLayoutInflater().inflate(R.layout.foghub_session_history, content, false);
+        FogHubDisplay.fitWidth(panel, panel);
+        historyList = panel.findViewById(R.id.foghub_history_list);
+        if (filter != null) {
+            filter.setNextFocusDownId(R.id.foghub_history_list);
+            historyList.setNextFocusUpId(R.id.foghub_open_filters);
+        }
+        historyList.setAdapter(historyAdapter(items));
         historyList.setOnItemClickListener((parent, view, i, id) -> {
             rememberPosition();
             sessionId = id;
@@ -449,22 +447,65 @@ public final class FogHubSessionsActivity extends Activity {
             screen = Screen.DETAIL;
             loadDetail(null);
         });
-        content.addView(historyList, new LinearLayout.LayoutParams(-1, 0, 1));
+        content.addView(panel, new LinearLayout.LayoutParams(-1, 0, 1));
         if (!historyList.isInTouchMode() && (focusedHistoryRow > 0 || getCurrentFocus() == null)) {
             historyList.requestFocus();
         }
         boolean shorterWindow = getResources().getConfiguration().screenHeightDp < historyScreenHeightDp;
         historyList.setSelectionFromTop(firstRow, focusedHistoryRow > 0 && shorterWindow ? 0 : firstOffset);
         if (lastPage > 1) {
-            LinearLayout pager = new LinearLayout(this);
-            pager.setGravity(Gravity.CENTER);
-            Button previous = action(pager, R.string.foghub_history_previous, () -> goPage(page - 1), false);
+            panel.findViewById(R.id.foghub_history_pager).setVisibility(View.VISIBLE);
+            Button previous = panel.findViewById(R.id.foghub_history_page_previous);
             previous.setEnabled(page > 1);
-            label(pager, getString(R.string.foghub_history_page, page, lastPage), 14);
-            Button next = action(pager, R.string.foghub_history_next, () -> goPage(page + 1), false);
+            previous.setOnClickListener(v -> goPage(page - 1));
+            TextView number = panel.findViewById(R.id.foghub_history_page_number);
+            number.setText(getString(R.string.foghub_history_page, page, lastPage));
+            Button next = panel.findViewById(R.id.foghub_history_page_next);
             next.setEnabled(page < lastPage);
-            content.addView(pager);
+            if (next.isEnabled()) next.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_foghub_history_next, 0);
+            next.setOnClickListener(v -> goPage(page + 1));
         }
+    }
+
+    private record SessionLine(JSONObject session, String heading, String subtitle) {}
+
+    private BaseAdapter historyAdapter(JSONArray items) {
+        DateFormat dayFormat = FogHubOperationDate.headingFormat(getResources().getConfiguration().locale);
+        List<SessionLine> rows = new ArrayList<>(items.length());
+        LocalDate previousDay = null;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject session = items.optJSONObject(i);
+            FogHubOperationDate stamp = FogHubOperationDate.read(text(session, "date_start"));
+            String heading = "";
+            if (i == 0 || !Objects.equals(previousDay, stamp.day)) {
+                heading = stamp.day == null ? getString(R.string.foghub_wallet_date_unknown) : stamp.heading(dayFormat);
+            }
+            rows.add(new SessionLine(session, heading, FogHubDisplay.details(game(session), stamp.time)));
+            previousDay = stamp.day;
+        }
+        return new BaseAdapter() {
+            @Override public int getCount() { return rows.size(); }
+            @Override public SessionLine getItem(int position) { return rows.get(position); }
+            @Override public long getItemId(int position) { return getItem(position).session().optLong("id"); }
+            @Override public boolean hasStableIds() { return true; }
+            @Override public View getView(int position, View row, ViewGroup parent) {
+                if (row == null) row = getLayoutInflater().inflate(R.layout.foghub_session_row, parent, false);
+                SessionLine line = getItem(position);
+                JSONObject session = line.session();
+                FogHubDisplay.setOptional(row.findViewById(R.id.foghub_history_day), line.heading());
+                ((TextView) row.findViewById(R.id.foghub_row_name)).setText(pc(session));
+                FogHubDisplay.setOptional(row.findViewById(R.id.foghub_row_details), line.subtitle());
+                FogHubDisplay.setOptional(row.findViewById(R.id.foghub_row_rate), cost(session));
+                TextView state = row.findViewById(R.id.foghub_session_state);
+                state.setText(status(session));
+                int statusCode = session.optInt("status");
+                state.setTextColor(getResources().getColor(statusCode == ACTIVE ?
+                        R.color.foghub_wallet_mint : R.color.foghub_wallet_secondary));
+                state.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                        statusCode == CLOSED ? R.drawable.ic_foghub_history_closed : 0, 0, 0, 0);
+                return row;
+            }
+        };
     }
 
     private void rememberPosition() {
@@ -879,6 +920,7 @@ public final class FogHubSessionsActivity extends Activity {
         comment.setGravity(Gravity.TOP | Gravity.START);
         comment.setMinLines(3);
         comment.setMaxLines(8);
+        FogHubCatalog.enableTvKeyboard(comment);
         comment.setText(reviewDraft.comment.value);
         comment.setFilters(new InputFilter[]{(src, begin, end, dest, left, right) ->
                 FogHubDisplay.limitText(FogHubHistory.MAX_MESSAGE, src, begin, end, dest, left, right)});
@@ -971,7 +1013,7 @@ public final class FogHubSessionsActivity extends Activity {
     }
 
     @Override public boolean onCreateOptionsMenu(Menu menu) {
-        if (screen == Screen.HISTORY) {
+        if (screen == Screen.HISTORY && !getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
             menu.add(0, R.string.foghub_filters, 0, R.string.foghub_filters).setIcon(R.drawable.ic_foghub_filters)
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         } else if (screen == Screen.DETAIL && selected != null && !writing && pendingWrite == null && !closeOnly()) {

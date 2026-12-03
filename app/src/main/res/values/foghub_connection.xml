@@ -44,4 +44,6 @@
     <string name="foghub_active_connecting">Your rental is active. Connecting Moonlight…</string>
     <string name="foghub_checking_rental">Checking whether FogHub started your rental…</string>
     <string name="foghub_sync_closed">FogHub is updating the list after the rental ended.</string>
+    <string name="foghub_saved_pairing">Saved pairing</string>
+    <string name="foghub_pc_already_busy">The computer is already busy.</string>
 </resources>

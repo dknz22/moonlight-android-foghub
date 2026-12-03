@@ -197,8 +197,14 @@ public class FogHubApiTest {
         JSONObject pc = new JSONObject().put("ping", JSONObject.NULL).put("rating_total", 0);
         assertEquals(-1, FogHubDisplay.pingMillis(pc));
         assertEquals(0d, FogHubDisplay.ratingValue(pc, "rating_total"), 0);
-        pc.put("ping", 0).put("rating_total", JSONObject.NULL);
-        assertEquals(0, FogHubDisplay.pingMillis(pc));
+        pc.put("rating_total", JSONObject.NULL);
+        for (int ping = 0; ping <= 4; ping++) {
+            assertEquals(4, FogHubDisplay.pingMillis(pc.put("ping", ping)));
+        }
+        assertEquals(5, FogHubDisplay.pingMillis(pc.put("ping", 5)));
+        assertEquals(Integer.MAX_VALUE, FogHubDisplay.pingMillis(pc.put("ping", (long) Integer.MAX_VALUE)));
+        assertEquals(-1, FogHubDisplay.pingMillis(pc.put("ping", Integer.MAX_VALUE + 1L)));
+        assertEquals(-1, FogHubDisplay.pingMillis(pc.put("ping", "2")));
         assertTrue(Double.isNaN(FogHubDisplay.ratingValue(pc, "rating_total")));
         pc.put("ping", -2).put("rating_total", "bad");
         assertEquals(-1, FogHubDisplay.pingMillis(pc));

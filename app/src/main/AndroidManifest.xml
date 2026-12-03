@@ -144,31 +144,36 @@
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
         <activity
+            android:name=".foghub.FogHubAboutActivity"
+            android:exported="false"
+            android:label="@string/foghub_about"
+            android:theme="@style/FogHubTheme" />
+        <activity
             android:name=".foghub.FogHubCatalogActivity"
             android:exported="false"
             android:enableOnBackInvokedCallback="true"
             android:label="@string/foghub_name"
-            android:theme="@style/FogHubTheme"
+            android:theme="@style/FogHubWalletTheme"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboard|keyboardHidden|screenLayout" />
         <activity
             android:name=".foghub.FogHubBalanceActivity"
             android:exported="false"
             android:enableOnBackInvokedCallback="true"
-            android:theme="@style/FogHubTheme"
+            android:theme="@style/FogHubWalletTheme"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
         <activity
             android:name=".foghub.FogHubBookingsActivity"
             android:exported="false"
             android:enableOnBackInvokedCallback="true"
-            android:theme="@style/FogHubTheme"
+            android:theme="@style/FogHubWalletTheme"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
         <activity
             android:name=".foghub.FogHubSessionsActivity"
             android:exported="false"
             android:enableOnBackInvokedCallback="true"
             android:label="@string/foghub_session_history"
-            android:theme="@style/FogHubTheme"
+            android:theme="@style/FogHubWalletTheme"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboard|keyboardHidden|screenLayout" />
         <activity
@@ -182,7 +187,7 @@
             android:exported="false"
             android:enableOnBackInvokedCallback="true"
             android:label="@string/foghub_account"
-            android:theme="@style/FogHubTheme"
+            android:theme="@style/FogHubWalletTheme"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboard|keyboardHidden|screenLayout" />
         <activity

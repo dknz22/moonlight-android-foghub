@@ -1,0 +1,118 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/foghub_wallet_hero"
+        android:gravity="center_vertical"
+        android:minHeight="88dp"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/foghub_wallet_credit"
+            android:textColor="@color/foghub_wallet_mint"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/foghub_wallet_credit_amount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/foghub_value_unknown"
+            android:textColor="@android:color/white"
+            android:textSize="38sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:layout_marginBottom="12dp"
+        android:accessibilityHeading="true"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/foghub_plans_choose"
+        android:textColor="@android:color/white"
+        android:textSize="21sp" />
+
+    <com.limelight.foghub.FogHubPlanGrid
+        android:id="@+id/foghub_wallet_plan_grid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/foghub_wallet_plan_details"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/foghub_wallet_secondary"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:layout_marginBottom="8dp"
+        android:baselineAligned="false"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.5"
+            android:fontFamily="sans-serif-medium"
+            android:labelFor="@id/foghub_receipt_input"
+            android:paddingEnd="6dp"
+            android:text="@string/foghub_receipt_email"
+            android:textColor="@android:color/white"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="@string/foghub_wallet_optional"
+            android:textColor="@color/foghub_wallet_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <EditText
+        android:id="@id/foghub_receipt_input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:autofillHints="emailAddress"
+        android:background="@drawable/foghub_wallet_receipt_field"
+        android:drawableStart="@drawable/ic_foghub_wallet_email"
+        android:drawablePadding="12dp"
+        android:hint="@string/foghub_wallet_email_hint"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:inputType="textEmailAddress"
+        android:maxLength="254"
+        android:minHeight="48dp"
+        android:paddingStart="14dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
+        android:saveEnabled="false"
+        android:singleLine="true"
+        android:textColor="@android:color/white"
+        android:textColorHint="@color/foghub_wallet_secondary"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/foghub_wallet_email_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:accessibilityLiveRegion="polite"
+        android:textColor="@color/foghub_wallet_coral"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</merge>

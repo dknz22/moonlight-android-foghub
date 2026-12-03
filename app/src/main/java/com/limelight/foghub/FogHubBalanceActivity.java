@@ -8,20 +8,23 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputFilter;
-import android.text.InputType;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.Patterns;
 import android.view.Gravity;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import com.google.zxing.BarcodeFormat;
@@ -45,20 +48,84 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
 
     private static final String TOP_UP = "foghub.topUp";
     private static final int PAYMENT_BROWSER = 20;
+    private static final int FOCUS_RECEIPT = -1, FOCUS_PAY = -2;
     private Screen screen;
     private Long balance;
     private String balanceError;
-    private JSONObject operations;
+    private Integer operationPageCount;
+    private ListView ledgerList;
+    private FogHubOperationAdapter ledgerAdapter;
+    private View ledgerHeader, ledgerFooter;
+    private boolean readingBalance, focusFilteredOperations;
     private int number = 1, type, planId, notice;
-    private final String[] typeNames = new String[3];
     private LocalDate date;
-    private EditText email;
     private String emailDraft = "", checkoutUrl;
+    private String receiptServerError;
+    private int formFocus, receiptStart = -1, receiptEnd = -1;
     private int invoiceAmount;
-    private boolean creatingPayment, browsing, amountChanged;
+    private boolean creatingPayment, browsing, amountChanged, checkingInvoice;
 
     static Intent open(Context context, boolean topUp) {
         return new Intent(context, FogHubBalanceActivity.class).putExtra(TOP_UP, topUp);
+    }
+
+    @Override int contentLayout() {
+        return R.layout.foghub_wallet;
+    }
+
+    private void walletPage(int title) {
+        page(title);
+        boolean ledger = title == R.string.foghub_balance_title;
+        if (!ledger) checkingInvoice = false;
+        scroll.setVisibility(ledger ? View.GONE : View.VISIBLE);
+        findViewById(R.id.foghub_wallet_list).setVisibility(ledger ? View.VISIBLE : View.GONE);
+        LinearLayout footer = findViewById(R.id.foghub_wallet_footer);
+        footer.removeAllViews();
+        footer.setVisibility(View.GONE);
+        clearFeedback();
+    }
+
+    private LinearLayout walletFooter() {
+        LinearLayout footer = findViewById(R.id.foghub_wallet_footer);
+        footer.setVisibility(View.VISIBLE);
+        return footer;
+    }
+
+    private void clearFeedback() {
+        findViewById(R.id.foghub_wallet_feedback).setVisibility(View.GONE);
+    }
+
+    private void feedback(String title, String detail, int actionLabel, Runnable action) {
+        FogHubDisplay.setOptional(findViewById(R.id.foghub_wallet_feedback_title), title);
+        message(detail);
+        Button button = findViewById(R.id.foghub_wallet_feedback_action);
+        button.setVisibility(action == null ? View.GONE : View.VISIBLE);
+        if (action != null) button.setText(actionLabel);
+        button.setOnClickListener(action == null ? null : v -> { if (!busy()) action.run(); });
+        findViewById(R.id.foghub_wallet_feedback).setVisibility(View.VISIBLE);
+    }
+
+    private void showPaymentNotice() {
+        boolean firstAppearance = findViewById(R.id.foghub_wallet_feedback).getVisibility() != View.VISIBLE;
+        boolean uncertain = notice == R.string.foghub_payment_uncertain;
+        String title = null;
+        if (uncertain) title = getString(R.string.foghub_wallet_invoice_unknown);
+        else if (notice == R.string.foghub_payment_no_link) title = getString(R.string.foghub_wallet_no_checkout);
+        feedback(title, getString(uncertain ? R.string.foghub_wallet_check_before_paying : notice),
+                R.string.foghub_balance_refresh, () -> {
+                    checkingInvoice = true;
+                    loadBalance();
+                });
+        View action = findViewById(R.id.foghub_wallet_feedback_action);
+        if (firstAppearance && !action.isInTouchMode()) action.requestFocus();
+    }
+
+    private void finishInvoiceCheck() {
+        if (checkingInvoice && balanceError == null) {
+            notice = 0;
+            clearFeedback();
+        }
+        checkingInvoice = false;
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -71,6 +138,10 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
             if (state.containsKey("operationDate")) date = LocalDate.parse(state.getString("operationDate"));
             planId = state.getInt("plan");
             emailDraft = state.getString("receiptEmail", "");
+            receiptServerError = state.getString("receiptServerError");
+            formFocus = state.getInt("formFocus");
+            receiptStart = state.getInt("receiptStart", -1);
+            receiptEnd = state.getInt("receiptEnd", -1);
             creatingPayment = state.getBoolean("creatingPayment");
             browsing = state.getBoolean("browsing");
             notice = state.getInt("balanceNotice");
@@ -90,8 +161,8 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
         if (creatingPayment) {
             // A cancelled or interrupted POST may already have reached the payment provider.
             creatingPayment = false;
-            screen = Screen.BALANCE;
-            notice = R.string.foghub_payment_uncertain;
+            openBalance(R.string.foghub_payment_uncertain);
+            return;
         }
         switch (screen) {
             case BALANCE -> loadBalance();
@@ -105,106 +176,134 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
     }
 
     private void loadBalance() {
-        balanceError = null;
-        TextView amount = showBalance(false);
+        if (ledgerList == null || ledgerList.getVisibility() != View.VISIBLE) {
+            walletPage(R.string.foghub_balance_title);
+            if (ledgerList == null) createLedger();
+        } else if (busy()) cancelRequest();
+        if (notice == 0) clearFeedback();
+        else showPaymentNotice();
+        if (operationPageCount == null) resetOperations();
+        showBalanceHeader();
+        readingBalance = true;
         request(Endpoint.ME, null, null, data -> {
-            JSONObject user = data.optJSONObject("user");
-            Object value = user.opt("balance");
-            if (!(value instanceof Long || value instanceof Integer)) {
-                balanceUnavailable(getString(R.string.foghub_invalid_response));
-                return;
+            Object value = data.optJSONObject("user").opt("balance");
+            if (value instanceof Integer || value instanceof Long) {
+                receivedBalance(((Number) value).longValue(), null);
+            } else {
+                receivedBalance(null, getString(R.string.foghub_invalid_response));
             }
-            balance = ((Number) value).longValue();
-            amount.setText(FogHubDisplay.money(this, balance));
-            loadOperations(number);
-        }, error -> balanceUnavailable(errorText(error)));
+        }, error -> receivedBalance(null, errorText(error)));
+        showLedgerFooter(null, number);
     }
 
-    private void balanceUnavailable(String reason) {
-        balance = null;
-        balanceError = reason;
-        showBalance(false);
+    private void receivedBalance(Long value, String error) {
+        readingBalance = false;
+        balance = value;
+        balanceError = error;
+        showBalanceHeader();
         loadOperations(number);
     }
 
     private void loadOperations(int wanted) {
         request(Endpoint.OPERATIONS, FogHubBalance.operationsQuery(wanted, type, date), null, data -> {
-            operations = data;
-            boolean turningPage = wanted != number && !fields.isInTouchMode();
-            number = data.optJSONObject("_meta").optInt("currentPage", 1);
-            showBalance(turningPage);
+            boolean moveToFirst = wanted != number || focusFilteredOperations;
+            JSONObject meta = data.optJSONObject("_meta");
+            number = meta.optInt("currentPage");
+            operationPageCount = meta.optInt("pageCount");
+            ledgerAdapter.setItems(data.optJSONArray("items"));
+            showFilterSummary();
+            showLedgerFooter(null, number);
+            if (moveToFirst) showFirstOperation();
+            focusFilteredOperations = false;
+            finishInvoiceCheck();
         }, error -> {
-            showBalance(false);
-            message(errorText(error));
-            button(getString(R.string.foghub_retry), () -> loadOperations(wanted));
+            checkingInvoice = false;
+            showLedgerFooter(errorText(error), wanted);
         });
+        showLedgerFooter(null, wanted);
     }
 
-    private TextView showBalance(boolean focusFirstOperation) {
-        View focused = getCurrentFocus();
-        boolean returnToFilters = focused != null && focused.getId() == R.id.foghub_open_filters;
-        page(R.string.foghub_balance_title);
-        if (notice != 0) note(getString(notice));
-        note(getString(R.string.foghub_balance_amount));
-        TextView amount = note(balance == null ? getString(R.string.foghub_value_unknown) : FogHubDisplay.money(this, balance));
-        amount.setTextSize(32);
-        if (balanceError != null) {
-            note(balanceError);
-            button(getString(R.string.foghub_balance_refresh), this::loadBalance);
-        }
-        primary(getString(R.string.foghub_top_up), () -> {
+    private void createLedger() {
+        ledgerList = findViewById(R.id.foghub_wallet_list);
+        ledgerAdapter = new FogHubOperationAdapter(this);
+        ledgerHeader = getLayoutInflater().inflate(R.layout.foghub_wallet_ledger_header, ledgerList, false);
+        ledgerFooter = getLayoutInflater().inflate(R.layout.foghub_wallet_ledger_footer, ledgerList, false);
+        ledgerHeader.findViewById(R.id.foghub_wallet_top_up).setOnClickListener(v -> {
             screen = Screen.PLANS;
             notice = 0;
             loadPlans();
         });
-        Button filter = button(getString(R.string.foghub_operations), this::chooseFilter);
-        filter.setId(R.id.foghub_open_filters);
-        filter.setContentDescription(getString(R.string.foghub_filters));
-        filter.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        filter.setTextSize(18);
-        filter.setMinHeight(dp(48));
-        filter.setPaddingRelative(dp(8), 0, dp(8), 0);
-        filter.setBackgroundResource(R.drawable.foghub_navigation_item);
-        filter.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_foghub_filters, 0);
-        if (returnToFilters && !filter.isInTouchMode()) filter.requestFocus();
-        if (type != 0 || date != null) {
-            note(FogHubDisplay.details(type == 0 ? "" : typeName(type), date == null ? "" : displayDate(date)));
-        }
-        if (operations != null) {
-            JSONArray items = operations.optJSONArray("items");
-            if (items.length() == 0) note(getString(R.string.foghub_operations_empty));
-            for (int i = 0; i < items.length(); i++) {
-                View row = addOperation(items.optJSONObject(i));
-                if (focusFirstOperation && i == 0) row.requestFocus();
-            }
-            pagination(number, operations.optJSONObject("_meta").optInt("pageCount"), this::loadOperations);
-        }
-        return amount;
+        ledgerHeader.findViewById(R.id.foghub_open_filters).setOnClickListener(v -> chooseFilter());
+        ledgerHeader.findViewById(R.id.foghub_wallet_balance_retry).setOnClickListener(v -> loadBalance());
+        ledgerFooter.findViewById(R.id.foghub_wallet_page_previous).setOnClickListener(v -> loadOperations(number - 1));
+        ledgerFooter.findViewById(R.id.foghub_wallet_page_next).setOnClickListener(v -> loadOperations(number + 1));
+        ledgerList.setItemsCanFocus(true);
+        ledgerList.addHeaderView(ledgerHeader);
+        ledgerList.setAdapter(ledgerAdapter);
     }
 
-    private View addOperation(JSONObject item) {
-        View row = getLayoutInflater().inflate(R.layout.foghub_session_row, fields, false);
-        int kind = item.optInt("type");
-        String title = FogHubDisplay.text(item, "type_text");
-        if (!title.isEmpty() && kind >= 1 && kind <= 2) typeNames[kind] = title;
-        ((TextView) row.findViewById(R.id.foghub_row_name)).setText(title.isEmpty() ? typeName(kind) : title);
-        ((TextView) row.findViewById(R.id.foghub_row_details)).setText(FogHubDisplay.text(item, "date_in"));
-        String description = FogHubDisplay.text(item, "description");
-        FogHubDisplay.setOptional(row.findViewById(R.id.foghub_session_state), description.equals(title) ? null : description);
-        long value = item.optLong("value");
-        TextView amount = row.findViewById(R.id.foghub_row_rate);
-        amount.setText((value > 0 ? "+" : "") + FogHubDisplay.money(this, value));
-        if (value > 0) amount.setTextColor(FogHubDisplay.accent(this));
-        row.setFocusable(true);
-        row.setBackgroundResource(R.drawable.foghub_navigation_item);
-        fields.addView(row);
-        return row;
+    private void showBalanceHeader() {
+        TextView amount = ledgerHeader.findViewById(R.id.foghub_wallet_balance_amount);
+        amount.setText(balance == null ? getString(R.string.foghub_value_unknown) : FogHubDisplay.money(this, balance));
+        FogHubDisplay.setOptional(ledgerHeader.findViewById(R.id.foghub_wallet_balance_error), balanceError);
+        ledgerHeader.findViewById(R.id.foghub_wallet_balance_retry)
+                .setVisibility(balanceError == null ? View.GONE : View.VISIBLE);
+    }
+
+    private void showFilterSummary() {
+        String selection = FogHubDisplay.details(type == 0 ? "" : typeName(type), date == null ? "" : displayDate(date));
+        FogHubDisplay.setOptional(ledgerHeader.findViewById(R.id.foghub_wallet_filter_summary), selection);
+        ledgerHeader.findViewById(R.id.foghub_open_filters)
+                .setContentDescription(FogHubDisplay.details(getString(R.string.foghub_filters), selection));
+    }
+
+    private void showLedgerFooter(String error, int wanted) {
+        boolean empty = operationPageCount != null && ledgerAdapter.getCount() == 0;
+        int last = operationPageCount == null ? 0 : operationPageCount;
+        if (!empty && error == null && last < 2) {
+            if (ledgerList.getFooterViewsCount() != 0) ledgerList.removeFooterView(ledgerFooter);
+            return;
+        }
+        String status = error != null ? error : empty ? getString(R.string.foghub_operations_empty) : null;
+        FogHubDisplay.setOptional(ledgerFooter.findViewById(R.id.foghub_wallet_operation_status), status);
+        View retry = ledgerFooter.findViewById(R.id.foghub_wallet_operation_retry);
+        retry.setVisibility(error == null ? View.GONE : View.VISIBLE);
+        if (error != null) retry.setOnClickListener(v -> loadOperations(wanted));
+        FogHubDisplay.setOptional(ledgerFooter.findViewById(R.id.foghub_wallet_page_number),
+                last > 1 ? getString(R.string.foghub_history_page, number, last) : null);
+        ledgerFooter.findViewById(R.id.foghub_wallet_page_actions).setVisibility(last > 1 ? View.VISIBLE : View.GONE);
+        ledgerFooter.findViewById(R.id.foghub_wallet_page_previous).setEnabled(!busy() && number > 1);
+        ledgerFooter.findViewById(R.id.foghub_wallet_page_next).setEnabled(!busy() && number < last);
+        if (ledgerList.getFooterViewsCount() == 0) ledgerList.addFooterView(ledgerFooter);
+    }
+
+    private void resetOperations() {
+        ledgerAdapter.setItems(null);
+        ledgerList.setSelection(0);
+        showFilterSummary();
+    }
+
+    private void showFirstOperation() {
+        boolean empty = ledgerAdapter.getCount() == 0;
+        int position = empty ? 0 : ledgerList.getHeaderViewsCount();
+        if (!ledgerList.isInTouchMode()) {
+            ledgerList.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                                     int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    ledgerList.removeOnLayoutChangeListener(this);
+                    if (screen != Screen.BALANCE || ledgerList.isInTouchMode()) return;
+                    View row = ledgerList.getChildAt(position - ledgerList.getFirstVisiblePosition());
+                    View target = row == null ? null : row.findViewById(
+                            empty ? R.id.foghub_open_filters : R.id.foghub_wallet_operation);
+                    if (target != null) target.requestFocus();
+                }
+            });
+        }
+        ledgerList.setSelectionFromTop(position, 0);
     }
 
     private String typeName(int key) {
-        if (key == 0) return getString(R.string.foghub_history_any);
-        return key >= 1 && key <= 2 && typeNames[key] != null ? typeNames[key]
-                : getString(R.string.foghub_operation_type_number, key);
+        return key == 0 ? getString(R.string.foghub_history_any) : ledgerAdapter.typeName(key);
     }
 
     private String displayDate(LocalDate value) {
@@ -238,102 +337,146 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
     }
 
     private void applyFilters(int newType, LocalDate newDate) {
+        if (type == newType && java.util.Objects.equals(date, newDate)) return;
         type = newType;
         date = newDate;
         number = 1;
-        operations = null;
-        loadBalance();
+        operationPageCount = null;
+        focusFilteredOperations = true;
+        resetOperations();
+        if (readingBalance && busy()) {
+            showLedgerFooter(null, number);
+            return;
+        }
+        if (busy()) cancelRequest();
+        loadOperations(number);
     }
 
     private void rememberEmail() {
-        if (email != null) emailDraft = email.getText().toString();
+        EditText email = findViewById(R.id.foghub_receipt_input);
+        if (email == null || !email.isEnabled()) return;
+        emailDraft = email.getText().toString();
+        receiptStart = email.getSelectionStart();
+        receiptEnd = email.getSelectionEnd();
+        View focus = getCurrentFocus();
+        if (focus == email) formFocus = FOCUS_RECEIPT;
+        else if (focus != null && focus.getId() == R.id.foghub_wallet_pay) formFocus = FOCUS_PAY;
+        else if (focus instanceof RadioButton && focus.getTag() instanceof JSONObject plan) formFocus = plan.optInt("id");
+        else formFocus = 0;
     }
 
     private void loadPlans() {
         rememberEmail();
-        email = null;
-        page(R.string.foghub_top_up_title);
-        request(Endpoint.PLANS, null, null, data -> showPlans(data.optJSONArray("items")), error -> {
-            message(errorText(error));
-            button(getString(R.string.foghub_retry), this::loadPlans);
-        });
+        walletPage(R.string.foghub_top_up_title);
+        request(Endpoint.PLANS, null, null, data -> showPlans(data.optJSONArray("items")),
+                error -> feedback(getString(R.string.foghub_wallet_plans_failed), errorText(error),
+                        R.string.foghub_retry, this::loadPlans));
     }
 
-    private String rubles(int amount) {
+    private String rubles(long amount) {
         return FogHubDisplay.money(this, amount * 100L);
     }
 
     private void showPlans(JSONArray plans) {
-        page(R.string.foghub_top_up_title);
         if (plans.length() == 0) {
             note(getString(R.string.foghub_plans_empty));
-            if (planId == View.NO_ID) message(getString(R.string.foghub_plan_changed));
+            if (planId != 0) feedback(null, getString(R.string.foghub_plan_changed), 0, null);
             return;
         }
-        note(getString(R.string.foghub_plans_choose)).setTextSize(20);
-        RadioGroup choices = new RadioGroup(this);
-        fields.addView(choices);
-        int initial = View.NO_ID;
-        for (int i = 0; i < plans.length(); i++) {
-            JSONObject plan = plans.optJSONObject(i);
-            RadioButton radio = new RadioButton(this);
-            radio.setId(View.generateViewId());
-            radio.setTag(plan);
-            int bonus = plan.optInt("bonus");
-            String extra = bonus == 0 ? getString(R.string.foghub_plan_no_bonus)
-                    : getString(R.string.foghub_plan_bonus, rubles(bonus));
-            radio.setText(rubles(plan.optInt("price")) + " · " + extra);
-            radio.setMinHeight(dp(48));
-            choices.addView(radio);
-            if (plan.optInt("id") == planId || planId == 0 && i == 0) initial = radio.getId();
-        }
-        TextView description = note("");
-        TextView caption = note(getString(R.string.foghub_receipt_email));
-        email = new EditText(this);
-        email.setId(R.id.foghub_receipt_input);
-        caption.setLabelFor(email.getId());
-        email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        email.setSingleLine(true);
-        email.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        email.setFilters(new InputFilter[]{new InputFilter.LengthFilter(254)});
-        email.setSaveEnabled(false);
+        getLayoutInflater().inflate(R.layout.foghub_wallet_plans, fields);
+        getLayoutInflater().inflate(R.layout.foghub_wallet_pay_footer, walletFooter());
+        FogHubPlanGrid grid = findViewById(R.id.foghub_wallet_plan_grid);
+        EditText email = findViewById(R.id.foghub_receipt_input);
         email.setText(emailDraft);
+        int length = email.length();
+        email.setSelection(receiptStart < 0 ? length : Math.min(receiptStart, length),
+                receiptEnd < 0 ? length : Math.min(receiptEnd, length));
         FogHubCatalog.enableTvKeyboard(email);
-        fields.addView(email);
-        TextView due = note("");
-        Button pay = primary(getString(R.string.foghub_pay), () -> {
-            RadioButton selected = choices.findViewById(choices.getCheckedRadioButtonId());
-            if (selected != null) createPayment((JSONObject) selected.getTag(), plans);
+        email.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (TextUtils.equals(emailDraft, s)) return;
+                emailDraft = s.toString();
+                receiptServerError = null;
+                if (grid.selectedPlan() != null) clearFeedback();
+                updateReceipt();
+            }
+            @Override public void afterTextChanged(Editable s) {}
         });
-        pay.setEnabled(false);
-        choices.setOnCheckedChangeListener((group, id) -> {
-            RadioButton selected = group.findViewById(id);
-            if (selected == null) return;
-            JSONObject plan = (JSONObject) selected.getTag();
-            message(null);
+        Button pay = findViewById(R.id.foghub_wallet_pay);
+        pay.setOnClickListener(v -> {
+            JSONObject plan = grid.selectedPlan();
+            if (plan != null) createPayment(plan);
+        });
+        grid.bind(plans, planId, plan -> {
             planId = plan.optInt("id");
-            String title = FogHubDisplay.text(plan, "title");
-            FogHubDisplay.setOptional(description, title.isEmpty() ? FogHubDisplay.text(plan, "name") : title);
-            due.setText(getString(R.string.foghub_amount_due) + "  " + rubles(plan.optInt("price")));
-            pay.setEnabled(true);
+            ((TextView) findViewById(R.id.foghub_wallet_credit_amount)).setText(rubles(FogHubBalance.creditedRubles(plan)));
+            ((TextView) findViewById(R.id.foghub_wallet_due_amount)).setText(rubles(plan.optLong("price")));
+            FogHubDisplay.setOptional(findViewById(R.id.foghub_wallet_plan_details), FogHubBalance.planDetails(plan));
+            clearFeedback();
+            updateReceipt();
         });
-        if (initial != View.NO_ID) choices.check(initial);
-        else message(getString(R.string.foghub_plan_changed));
+        if (grid.selectedPlan() == null) {
+            planId = View.NO_ID;
+            formFocus = 0;
+            feedback(null, getString(R.string.foghub_plan_changed), 0, null);
+            updateReceipt();
+            if (grid.isInTouchMode()) {
+                View first = grid.getChildAt(0);
+                first.post(() -> first.requestRectangleOnScreen(new Rect(0, 0, first.getWidth(), first.getHeight()), true));
+            }
+        }
+        if (formFocus == FOCUS_RECEIPT) email.requestFocus();
+        else if (!grid.isInTouchMode()) {
+            if (formFocus == FOCUS_PAY && pay.isEnabled()) pay.requestFocus();
+            else grid.focusPlan(formFocus);
+        }
     }
 
-    private void createPayment(JSONObject plan, JSONArray plans) {
-        if (busy() || creatingPayment) return;
-        rememberEmail();
-        if (!emailDraft.trim().isEmpty() && !Patterns.EMAIL_ADDRESS.matcher(emailDraft.trim()).matches()) {
-            email.setError(getString(R.string.foghub_email_invalid));
-            email.requestFocus();
-            return;
+    private boolean updateReceipt() {
+        EditText email = findViewById(R.id.foghub_receipt_input);
+        TextView hint = findViewById(R.id.foghub_wallet_email_error);
+        String address = email.getText().toString().trim();
+        String problem = receiptServerError;
+        if (problem == null && !address.isEmpty() && !Patterns.EMAIL_ADDRESS.matcher(address).matches()) {
+            problem = getString(address.endsWith("@") ? R.string.foghub_wallet_email_domain : R.string.foghub_wallet_email_invalid);
         }
-        email = null;
-        page(R.string.foghub_top_up_title);
+        boolean invalid = problem != null;
+        if (invalid != email.isActivated()) {
+            email.setActivated(invalid);
+            email.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_foghub_wallet_email, 0,
+                    invalid ? R.drawable.ic_foghub_wallet_email_error : 0, 0);
+        }
+        if (!TextUtils.equals(hint.getText(), invalid ? problem : "")) {
+            FogHubDisplay.setOptional(hint, problem);
+            if (invalid && email.hasFocus()) showReceiptHint(email, hint);
+        }
+        findViewById(R.id.foghub_wallet_pay).setEnabled(!invalid && planId > 0 && !creatingPayment);
+        return !invalid;
+    }
+
+    private void showReceiptHint(EditText email, TextView hint) {
+        email.post(() -> {
+            if (email.hasFocus() && hint.isShown()) {
+                email.requestRectangleOnScreen(new Rect(0, 0, email.getWidth(), hint.getBottom() - email.getTop()));
+            }
+        });
+    }
+
+    private void enablePaymentForm(boolean enabled) {
+        findViewById(R.id.foghub_wallet_plan_grid).setEnabled(enabled);
+        findViewById(R.id.foghub_receipt_input).setEnabled(enabled);
+        updateReceipt();
+    }
+
+    private void createPayment(JSONObject plan) {
+        if (busy() || creatingPayment || !updateReceipt()) return;
+        rememberEmail();
         int price = plan.optInt("price");
-        FogHubDisplay.row(fields, R.string.foghub_amount_due, rubles(price));
         creatingPayment = true;
+        InputMethodManager keyboard = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (keyboard != null) keyboard.hideSoftInputFromWindow(fields.getWindowToken(), 0);
+        enablePaymentForm(false);
         request(Endpoint.PAY, null, FogHubBalance.paymentBody(plan.optInt("id"), emailDraft), data -> {
             creatingPayment = false;
             checkoutUrl = FogHubBalance.checkoutLink(data);
@@ -346,29 +489,34 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
             screen = Screen.CHECKOUT;
             if (amountChanged || getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) showCheckout();
             else openBrowser();
-        }, error -> paymentFailed(error, plans));
+        }, this::paymentFailed);
     }
 
-    private void paymentFailed(IOException error, JSONArray plans) {
+    private void paymentFailed(IOException error) {
         creatingPayment = false;
         if (error instanceof ApiException api && api.status == 404) {
             planId = View.NO_ID;
             loadPlans();
         } else if (error instanceof ApiException api && (api.status == 400 || api.status == 422)) {
-            showPlans(plans);
-            message(errorText(error));
-            String emailError = api.fieldError("email");
-            if (emailError != null && email != null) {
-                email.setError(emailError);
+            receiptServerError = api.fieldError("email");
+            enablePaymentForm(true);
+            String detail = errorText(error);
+            if (receiptServerError == null || !detail.equals("email: " + receiptServerError)) {
+                feedback(getString(R.string.foghub_wallet_pay_failed), detail, 0, null);
+            }
+            if (receiptServerError != null) {
+                EditText email = findViewById(R.id.foghub_receipt_input);
                 email.requestFocus();
+                showReceiptHint(email, findViewById(R.id.foghub_wallet_email_error));
             }
         } else openBalance(R.string.foghub_payment_uncertain);
     }
 
     private void showCheckout() {
-        page(R.string.foghub_top_up_title);
-        if (amountChanged) note(getString(R.string.foghub_payment_amount_changed));
+        walletPage(R.string.foghub_top_up_title);
         FogHubDisplay.row(fields, R.string.foghub_amount_due, rubles(invoiceAmount));
+        if (amountChanged) note(getString(R.string.foghub_payment_amount_changed))
+                .setTextColor(getResources().getColor(R.color.foghub_wallet_amber));
         try {
             Bitmap qr = paymentCode(checkoutUrl);
             note(getString(R.string.foghub_payment_qr));
@@ -404,24 +552,25 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
         } catch (ActivityNotFoundException | SecurityException unavailable) {
             browsing = false;
             showCheckout();
-            message(getString(R.string.foghub_payment_no_browser));
+            feedback(null, getString(R.string.foghub_payment_no_browser), 0, null);
         }
     }
 
     private void openBalance(int feedback) {
         screen = Screen.BALANCE;
         checkoutUrl = null;
+        checkingInvoice = false;
         notice = feedback;
         number = 1;
         type = 0;
         date = null;
-        operations = null;
+        operationPageCount = null;
         loadBalance();
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PAYMENT_BROWSER) {
+        if (requestCode == PAYMENT_BROWSER && browsing) {
             browsing = false;
             openBalance(R.string.foghub_payment_returned);
         }
@@ -452,6 +601,10 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
         if (date != null) out.putString("operationDate", date.toString());
         out.putInt("plan", planId);
         out.putString("receiptEmail", emailDraft);
+        out.putString("receiptServerError", receiptServerError);
+        out.putInt("formFocus", formFocus);
+        out.putInt("receiptStart", receiptStart);
+        out.putInt("receiptEnd", receiptEnd);
         out.putInt("balanceNotice", notice);
         out.putBoolean("creatingPayment", creatingPayment);
         out.putBoolean("browsing", browsing);

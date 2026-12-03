@@ -33,4 +33,7 @@
     <string name="foghub_booking_found">The schedule shows your booking for the selected time.</string>
     <string name="foghub_booking_gone">This booking is no longer on the schedule.</string>
     <string name="foghub_booking_unconfirmed">FogHub did not confirm the change. Check the updated schedule before trying again.</string>
+    <item type="id" name="foghub_booking_create_button"/>
+    <string name="foghub_booking_field">%1$s — %2$s</string>
+    <string name="foghub_booking_keep">No</string>
 </resources>

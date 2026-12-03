@@ -1,0 +1,5 @@
+<resources>
+    <!-- After four full-size icons and TV overscan fit, leave the plus at the far end. -->
+    <integer name="foghub_toolbar_icon_weight">0</integer>
+    <integer name="foghub_toolbar_gap_weight">1</integer>
+</resources>

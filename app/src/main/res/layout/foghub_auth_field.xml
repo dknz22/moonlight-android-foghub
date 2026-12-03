@@ -1,0 +1,22 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/foghub_auth_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="14dp"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/foghub_auth_label"
+        style="@style/FogHubFormLabel" />
+    <EditText
+        android:id="@+id/foghub_auth_input"
+        style="@style/FogHubFormInput" />
+    <TextView
+        android:id="@+id/foghub_auth_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:accessibilityLiveRegion="polite"
+        android:textColor="@color/foghub_wallet_secondary"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</LinearLayout>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="foghub_wallet_credit">К зачислению</string>
+    <string name="foghub_wallet_optional">Необязательно</string>
+    <string name="foghub_wallet_email_domain">Допишите адрес после @ или очистите поле.</string>
+    <string name="foghub_wallet_email_invalid">Введите действительный адрес или очистите поле.</string>
+    <string name="foghub_wallet_plans_failed">Не удалось загрузить тарифы</string>
+    <string name="foghub_wallet_pay_failed">Не удалось создать счёт</string>
+</resources>

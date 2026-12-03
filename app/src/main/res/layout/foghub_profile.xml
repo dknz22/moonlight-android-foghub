@@ -1,0 +1,91 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView
+        android:id="@+id/foghub_profile_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:accessibilityHeading="true"
+        android:gravity="start|center_vertical"
+        android:drawableStart="@drawable/ic_foghub_profile_user"
+        android:drawablePadding="14dp"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/foghub_profile_balance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:minHeight="96dp"
+        android:gravity="center_vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:focusable="true"
+        android:clickable="true"
+        android:background="@drawable/foghub_profile_balance">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/foghub_balance_title"
+                android:textColor="@color/foghub_wallet_mint"
+                android:textSize="16sp" />
+            <TextView
+                android:id="@+id/foghub_profile_amount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:textSize="36sp"
+                android:textColor="@android:color/white" />
+        </LinearLayout>
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_foghub_profile_chevron" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/foghub_profile_links"
+        style="@style/FogHubProfileGroup"
+        android:layout_marginTop="16dp">
+        <Button
+            android:id="@+id/foghub_profile_history"
+            style="@style/FogHubProfileAction"
+            android:drawableStart="@drawable/ic_foghub_profile_history"
+            android:drawableEnd="@drawable/ic_foghub_profile_chevron"
+            android:text="@string/foghub_session_history" />
+        <Button
+            android:id="@+id/foghub_profile_edit"
+            style="@style/FogHubProfileAction"
+            android:drawableStart="@drawable/ic_foghub_profile_edit"
+            android:drawableEnd="@drawable/ic_foghub_profile_chevron"
+            android:text="@string/foghub_edit_profile" />
+        <Button
+            android:id="@+id/foghub_profile_notifications"
+            style="@style/FogHubProfileAction"
+            android:drawableStart="@drawable/ic_foghub_profile_bell"
+            android:drawableEnd="@drawable/ic_foghub_profile_chevron"
+            android:text="@string/foghub_notifications" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/foghub_profile_refresh"
+        style="@style/FogHubProfileAction"
+        android:layout_marginTop="12dp"
+        android:drawableStart="@drawable/ic_foghub_profile_refresh"
+        android:text="@string/foghub_refresh" />
+    <Button
+        android:id="@+id/foghub_profile_logout"
+        style="@style/FogHubProfileAction"
+        android:drawableStart="@drawable/ic_foghub_profile_logout"
+        android:text="@string/foghub_sign_out" />
+</merge>

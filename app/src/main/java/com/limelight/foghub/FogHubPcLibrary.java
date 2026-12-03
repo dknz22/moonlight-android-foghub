@@ -53,7 +53,6 @@ final class FogHubPcLibrary {
         configurationChanged();
 
         Button action = screen.findViewById(R.id.foghub_library_rent);
-        FogHubDisplay.primary(action);
         action.setText(signedIn ? R.string.foghub_library_rent : R.string.foghub_library_sign_in);
         action.setOnClickListener(v -> rent.run());
         screen.findViewById(R.id.foghub_library_schedule).setOnClickListener(v ->
@@ -110,12 +109,33 @@ final class FogHubPcLibrary {
         boolean wide = host.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         LinearLayout panes = screen.findViewById(R.id.foghub_library_panes);
         int orientation = wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL;
-        if (panes.getOrientation() == orientation) return;
+        LinearLayout footer = screen.findViewById(R.id.foghub_library_footer);
+        footer.setOrientation(orientation);
+        View schedule = screen.findViewById(R.id.foghub_library_schedule);
+        Button rent = screen.findViewById(R.id.foghub_library_rent);
+        ((Button) schedule).setCompoundDrawablesRelativeWithIntrinsicBounds(wide ? 0 : R.drawable.ic_foghub_calendar, 0, 0, 0);
+        schedule.setLayoutParams(new LinearLayout.LayoutParams(wide ? 0 : -1, -2, wide ? 1 : 0));
+        LinearLayout.LayoutParams rentSize = new LinearLayout.LayoutParams(wide ? 0 : -1, -2, wide ? 1 : 0);
+        if (wide) rentSize.setMarginStart(host.dp(5));
+        else rentSize.topMargin = host.dp(5);
+        rent.setLayoutParams(rentSize);
+        footerFocus();
         panes.setOrientation(orientation);
         screen.findViewById(R.id.foghub_library_header).setLayoutParams(wide
                 ? new LinearLayout.LayoutParams(0, -1, 0.4f) : new LinearLayout.LayoutParams(-1, -2));
         screen.findViewById(R.id.foghub_library_results).setLayoutParams(wide
                 ? new LinearLayout.LayoutParams(0, -1, 0.6f) : new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    private void footerFocus() {
+        boolean wide = host.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        View schedule = screen.findViewById(R.id.foghub_library_schedule);
+        View rent = screen.findViewById(R.id.foghub_library_rent);
+        boolean available = schedule.getVisibility() == View.VISIBLE;
+        rent.setNextFocusLeftId(wide && available ? schedule.getId() : R.id.foghub_library_search);
+        rent.setNextFocusUpId(!wide && available ? schedule.getId() : R.id.foghub_library_list);
+        schedule.setNextFocusRightId(wide ? rent.getId() : View.NO_ID);
+        screen.findViewById(R.id.foghub_library_list).setNextFocusDownId(available ? schedule.getId() : rent.getId());
     }
 
     private void load() {
@@ -170,7 +190,7 @@ final class FogHubPcLibrary {
         View rent = screen.findViewById(R.id.foghub_library_rent);
         boolean moveFocus = !enabled && schedule.isFocused();
         schedule.setVisibility(enabled ? View.VISIBLE : View.GONE);
-        rent.setNextFocusLeftId(enabled ? schedule.getId() : R.id.foghub_library_search);
+        footerFocus();
         if (moveFocus) rent.requestFocus();
         else if (screen.isFocused() && !screen.isInTouchMode() && focusId == schedule.getId()) {
             (enabled ? schedule : rent).requestFocus();
@@ -220,18 +240,14 @@ final class FogHubPcLibrary {
 
         @Override public View getView(int position, View row, ViewGroup parent) {
             if (row == null) {
-                row = host.getLayoutInflater().inflate(R.layout.foghub_catalog_game_row, parent, false);
-                // ListView otherwise announces a click action for each title, even without an item listener.
-                row.setFocusable(true);
-                row.findViewById(R.id.foghub_row_name).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                row.findViewById(R.id.foghub_row_details).setVisibility(View.GONE);
-                row.findViewById(R.id.foghub_row_metrics).setVisibility(View.GONE);
-                row.findViewById(R.id.foghub_game_open_hint).setVisibility(View.GONE);
+                row = host.getLayoutInflater().inflate(R.layout.foghub_library_game_row, parent, false);
             }
             JSONObject game = getItem(position);
-            TextView label = row.findViewById(R.id.foghub_row_name);
-            label.setText(library.title(game));
-            row.setContentDescription(label.getText());
+            String title = library.title(game);
+            String launcher = FogHubDisplay.text(game, "launcher_type");
+            ((TextView) row.findViewById(R.id.foghub_row_name)).setText(title);
+            setOptional(row.findViewById(R.id.foghub_row_details), launcher);
+            row.setContentDescription(FogHubDisplay.details(title, launcher));
             ImageView image = row.findViewById(R.id.foghub_art);
             artwork.bind(image, FogHubArtwork.url(game, false), false);
             return row;

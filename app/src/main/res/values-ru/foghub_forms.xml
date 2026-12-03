@@ -37,4 +37,8 @@
     <string name="foghub_field_required">Заполните поле.</string>
     <string name="foghub_password_length">Введите от 8 до 20 символов.</string>
     <string name="foghub_integer_required">Введите целое число.</string>
+    <string name="foghub_interval_label">Интервал обновления плагина</string>
+    <string name="foghub_form_minutes">мин</string>
+    <string name="foghub_form_saves">Сохранения</string>
+    <string name="foghub_form_sessions_pcs">Сеансы и ПК</string>
 </resources>

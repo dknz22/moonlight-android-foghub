@@ -1,0 +1,5 @@
+<resources>
+    <string name="foghub_wallet_invoice_unknown">Invoice status unknown</string>
+    <string name="foghub_wallet_check_before_paying">Check your balance and transactions before paying again.</string>
+    <string name="foghub_wallet_no_checkout">Payment link unavailable</string>
+</resources>

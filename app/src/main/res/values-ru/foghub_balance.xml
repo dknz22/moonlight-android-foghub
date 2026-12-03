@@ -11,10 +11,8 @@
     <string name="foghub_plans_choose">Выберите тариф</string>
     <string name="foghub_plans_empty">Сейчас нет тарифов для пополнения.</string>
     <string name="foghub_plan_bonus">Бонус %1$s</string>
-    <string name="foghub_plan_no_bonus">Без бонуса</string>
     <string name="foghub_plan_changed">Тариф больше недоступен. Выберите другой.</string>
     <string name="foghub_receipt_email">Эл. почта для чека</string>
-    <string name="foghub_email_invalid">Введите действительный адрес электронной почты.</string>
     <string name="foghub_amount_due">К оплате</string>
     <string name="foghub_pay">Перейти к оплате</string>
     <string name="foghub_payment_qr">Отсканируйте код телефоном, чтобы оплатить.</string>

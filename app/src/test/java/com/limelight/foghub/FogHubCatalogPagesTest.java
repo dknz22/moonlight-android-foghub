@@ -29,7 +29,19 @@ public class FogHubCatalogPagesTest {
     @Test public void olderSavedPositionRestoresTheViewportWithoutRequestingControllerFocus() {
         FogHubCatalogPages pages = new FogHubCatalogPages();
         pages.restoreAnchor(new int[]{3, 4, -12});
-        assertArrayEquals(new int[]{3, 4, -12, 0, 0, 0}, pages.saveAnchor());
+        assertArrayEquals(new int[]{3, 4, -12, 0, 0, 0, 0}, pages.saveAnchor());
+    }
+
+    @Test public void restoredTouchViewportFollowsTheFirstVisibleItemWithoutTakingFocus() throws Exception {
+        FogHubCatalogPages original = new FogHubCatalogPages();
+        original.add(1, new JSONObject("{items:[{id:3},{id:5}],_meta:{currentPage:1,pageCount:1}}"));
+        original.remember(1, -17);
+        FogHubCatalogPages restored = new FogHubCatalogPages();
+        restored.restoreAnchor(original.saveAnchor());
+        restored.add(1, new JSONObject("{items:[{id:5},{id:3}],_meta:{currentPage:1,pageCount:1}}"));
+        assertEquals(0, restored.anchorIndex());
+        assertEquals(-17, restored.top);
+        assertEquals(0, restored.focusedId);
     }
 
     @Test public void refreshWindowKeepsTheVisiblePcAndOffsetWhenTheProviderChangesOrder() throws Exception {

@@ -1,6 +1,5 @@
 package com.limelight.foghub;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -30,7 +29,7 @@ import java.util.function.IntConsumer;
 import okhttp3.Call;
 
 /** An authenticated FogHub page with one foreground request and the native account layout. */
-abstract class FogHubScreenActivity extends Activity {
+abstract class FogHubScreenActivity extends FogHubInputActivity {
     private static final int LOGIN = 1;
     private static final String OWNER = "foghub.screen.owner", ACCOUNT = "foghub.screen.account",
             LOGGING_IN = "foghub.screen.loggingIn";
@@ -51,7 +50,7 @@ abstract class FogHubScreenActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         UiHelper.setLocale(this);
-        setContentView(R.layout.activity_foghub);
+        setContentView(contentLayout());
         if (getActionBar() != null) getActionBar().setDisplayHomeAsUpEnabled(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -66,9 +65,15 @@ abstract class FogHubScreenActivity extends Activity {
         progress = findViewById(R.id.foghub_progress);
         scroll = findViewById(R.id.foghub_scroll);
         scroll.setFocusable(false);
-        FogHubDisplay.fitWidth(scroll, findViewById(R.id.foghub_content));
-        refresh = FogHubRefresh.wrap(scroll);
+        View content = findViewById(R.id.foghub_content);
+        FogHubDisplay.fitWidth((View) content.getParent(), content);
+        View surface = findViewById(R.id.foghub_scroll_surface);
+        refresh = FogHubRefresh.wrap(surface == null ? scroll : surface);
         refresh.setAction(this::reload);
+    }
+
+    int contentLayout() {
+        return R.layout.activity_foghub;
     }
 
     /** Read this screen again on return, including after a possibly interrupted write. */

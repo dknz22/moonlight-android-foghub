@@ -37,4 +37,8 @@
     <string name="foghub_field_required">Enter a value.</string>
     <string name="foghub_password_length">Use 8 to 20 characters.</string>
     <string name="foghub_integer_required">Enter a whole number.</string>
+    <string name="foghub_interval_label">Plugin refresh interval</string>
+    <string name="foghub_form_minutes">min</string>
+    <string name="foghub_form_saves">Saves</string>
+    <string name="foghub_form_sessions_pcs">Sessions and PCs</string>
 </resources>

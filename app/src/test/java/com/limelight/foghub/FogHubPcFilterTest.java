@@ -127,10 +127,11 @@ public class FogHubPcFilterTest {
         FogHubPcFilter.Source s = new FogHubPcFilter.Source(true);
         s.add(json("{items:[{id:6,ping:0,price:8000,rating_total:4.5},{id:4,ping:30,price:8000,rating_total:4.5},"
                 + "{id:1,ping:null,price:100,rating_total:5},{id:3,ping:10,price:9000,rating_total:5},"
-                + "{id:9,ping:0,price:7000,rating_total:4.4},{id:2,ping:31,price:500,rating_total:4.6},"
-                + "{id:5,ping:0,price:0,rating_total:null}],_meta:{currentPage:1,pageCount:1}}"));
+                + "{id:9,ping:1,price:7000,rating_total:4.4},{id:2,ping:31,price:500,rating_total:4.6},"
+                + "{id:5,ping:4,price:0,rating_total:null}],_meta:{currentPage:1,pageCount:1}}"));
         assertEquals(List.of(4,6), ids(s.select(new FogHubPcFilter(0,30,8000,4.5,FogHubPcFilter.Order.RATING))));
-        assertEquals(List.of(5), ids(s.select(new FogHubPcFilter(0,0,0,-1,FogHubPcFilter.Order.FOGHUB))));
+        assertTrue(s.select(new FogHubPcFilter(0,3,-1,-1,FogHubPcFilter.Order.FOGHUB)).isEmpty());
+        assertEquals(List.of(5), ids(s.select(new FogHubPcFilter(0,4,0,-1,FogHubPcFilter.Order.FOGHUB))));
         assertEquals(List.of(1,3,2,4,6,9,5), ids(s.select(new FogHubPcFilter(0,-1,-1,-1,FogHubPcFilter.Order.RATING))));
         assertEquals(List.of(5,6,9,3,4,2,1), ids(s.select(new FogHubPcFilter(0,-1,-1,-1,FogHubPcFilter.Order.PING))));
     }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="foghub_about">About</string>
+    <string name="foghub_about_description">Description goes here :)</string>
+    <string name="foghub_about_github" translatable="false">GitHub</string>
+    <string name="foghub_about_upstream">Original Moonlight</string>
+    <string name="foghub_about_fork" translatable="false">Foghub Cloud Play</string>
+    <string name="foghub_about_version">Version %1$s</string>
+</resources>

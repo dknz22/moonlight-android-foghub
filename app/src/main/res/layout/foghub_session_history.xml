@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp">
+
+    <ListView
+        android:id="@+id/foghub_history_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="@null"
+        android:scrollbarStyle="insideInset"
+        android:listSelector="@drawable/foghub_navigation_item" />
+
+    <LinearLayout
+        android:id="@+id/foghub_history_pager"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/foghub_wallet_divider"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp">
+
+            <Button
+                android:id="@+id/foghub_history_page_previous"
+                style="@style/FogHubHistoryPageButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/foghub_history_previous" />
+
+            <TextView
+                android:id="@+id/foghub_history_page_number"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.45"
+                android:gravity="center"
+                android:textColor="@color/foghub_wallet_secondary"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/foghub_history_page_next"
+                style="@style/FogHubHistoryPageButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/foghub_history_next" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp" android:height="72dp"
+    android:viewportWidth="360" android:viewportHeight="144">
+    <path android:fillColor="@color/foghub_wallet_petrol"
+        android:pathData="M12,0H348Q360,0 360,12V132Q360,144 348,144H12Q0,144 0,132V12Q0,0 12,0Z" />
+    <clip-path android:pathData="M12,0H348Q360,0 360,12V132Q360,144 348,144H12Q0,144 0,132V12Q0,0 12,0Z" />
+    <path android:strokeColor="#206067" android:strokeWidth="0.55"
+        android:pathData="M194,146C220,128 219,105 244,96S276,86 278,64S288,41 307,41S332,26 342,-2
+                          M205,146C226,129 229,110 250,101S284,92 286,71S293,48 314,48S341,31 354,-2
+                          M219,146C237,122 243,113 260,109S291,100 294,80S301,57 322,56S347,44 365,24
+                          M234,146C247,129 254,119 272,117S300,107 304,90S315,69 332,68S352,59 365,48
+                          M250,146C263,132 268,126 284,125S311,115 317,100S326,82 341,81S356,76 366,70
+                          M271,146C282,135 302,139 317,126S332,99 346,96S360,94 366,91
+                          M302,146C319,139 327,136 337,121S351,111 366,109
+                          M328,146C339,136 342,127 351,124S361,123 367,119" />
+</vector>

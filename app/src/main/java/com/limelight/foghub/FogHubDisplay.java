@@ -73,8 +73,11 @@ final class FogHubDisplay {
     static int pingMillis(JSONObject pc) {
         Object value = pc == null ? null : pc.opt("ping");
         if (!(value instanceof Integer) && !(value instanceof Long)) return -1;
-        long ms = ((Number) value).longValue();
-        return ms >= 0 && ms <= Integer.MAX_VALUE ? (int) ms : -1;
+        return pingMillis(((Number) value).longValue());
+    }
+
+    static int pingMillis(long millis) {
+        return millis >= 0 && millis <= Integer.MAX_VALUE ? Math.max(4, (int) millis) : -1;
     }
 
     static String ping(Context context, JSONObject pc) {

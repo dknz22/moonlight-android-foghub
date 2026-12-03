@@ -1,0 +1,49 @@
+<resources>
+    <style name="FogHubFormLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="FogHubFormSectionBase" parent="FogHubFormLabel">
+        <item name="android:textSize">18sp</item>
+    </style>
+    <style name="FogHubFormSection" parent="FogHubFormSectionBase" />
+    <style name="FogHubFormSwitch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:background">@drawable/foghub_button_focus_ring</item>
+        <item name="android:switchPadding">12dp</item>
+        <item name="android:switchMinWidth">46dp</item>
+        <item name="android:track">@drawable/foghub_form_switch_track</item>
+        <item name="android:thumb">@drawable/foghub_form_switch_thumb</item>
+        <item name="android:thumbTint">@android:color/white</item>
+        <item name="android:splitTrack">false</item>
+        <item name="android:showText">false</item>
+        <item name="android:saveEnabled">false</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="FogHubFormInput" parent="@android:style/Widget.Material.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/foghub_wallet_receipt_field</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:imeOptions">flagNoExtractUi</item>
+        <item name="android:saveEnabled">false</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+</resources>

@@ -28,4 +28,6 @@
     <string name="foghub_booking_found">В расписании есть ваша бронь на выбранное время.</string>
     <string name="foghub_booking_gone">Этой брони больше нет в расписании.</string>
     <string name="foghub_booking_unconfirmed">FogHub не подтвердил изменение. Перед повтором проверьте обновлённое расписание.</string>
+    <string name="foghub_booking_field">%1$s — %2$s</string>
+    <string name="foghub_booking_keep">Нет</string>
 </resources>
