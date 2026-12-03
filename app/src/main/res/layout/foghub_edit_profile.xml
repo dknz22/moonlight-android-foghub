@@ -1,0 +1,97 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView
+        style="@style/FogHubFormLabel"
+        android:labelFor="@id/foghub_edit_region"
+        android:text="@string/foghub_region" />
+    <EditText
+        android:id="@+id/foghub_edit_region"
+        style="@style/FogHubFormInput"
+        android:tag="region"
+        android:inputType="text" />
+
+    <LinearLayout
+        style="@style/FogHubProfileGroup"
+        android:layout_marginTop="18dp">
+        <Switch
+            style="@style/FogHubFormSwitch"
+            android:tag="resume"
+            android:text="@string/foghub_resume" />
+        <Switch
+            style="@style/FogHubFormSwitch"
+            android:tag="only_fh"
+            android:text="@string/foghub_only_fh" />
+        <Switch
+            style="@style/FogHubFormSwitch"
+            android:tag="with_2fa"
+            android:text="@string/foghub_with_2fa" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/FogHubFormLabel"
+        android:layout_marginTop="20dp"
+        android:contentDescription="@string/foghub_interval"
+        android:labelFor="@id/foghub_edit_interval"
+        android:text="@string/foghub_interval_label" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:addStatesFromChildren="true"
+        android:background="@drawable/foghub_wallet_receipt_field"
+        android:baselineAligned="false"
+        android:gravity="center_vertical">
+        <EditText
+            android:id="@+id/foghub_edit_interval"
+            style="@style/FogHubFormInput"
+            android:tag="interval"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:background="@null"
+            android:inputType="text" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:paddingEnd="14dp"
+            android:text="@string/foghub_form_minutes"
+            android:textColor="@color/foghub_wallet_secondary"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="8dp"
+        android:baselineAligned="false"
+        android:gravity="center_vertical">
+        <TextView
+            style="@style/FogHubFormLabel"
+            android:layout_width="0dp"
+            android:layout_weight="1.4"
+            android:layout_marginBottom="0dp"
+            android:contentDescription="@string/foghub_optional_password"
+            android:labelFor="@id/foghub_edit_password"
+            android:paddingEnd="6dp"
+            android:text="@string/foghub_new_password" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:importantForAccessibility="no"
+            android:text="@string/foghub_wallet_optional"
+            android:textColor="@color/foghub_wallet_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
+    <EditText
+        android:id="@+id/foghub_edit_password"
+        style="@style/FogHubFormInput"
+        android:tag="password"
+        android:autofillHints="newPassword"
+        android:drawableStart="@drawable/ic_foghub_form_password"
+        android:drawablePadding="12dp"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:inputType="textPassword" />
+
+    <include layout="@layout/foghub_form_footer" />
+</merge>

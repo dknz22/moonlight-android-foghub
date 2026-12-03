@@ -50,6 +50,8 @@ android {
             }
 
             applicationId "com.limelight"
+            versionName "12.2-foghub-beta.7"
+            versionCode = 322
             dimension "root"
             buildConfigField "boolean", "ROOT_BUILD", "false"
         }
@@ -144,10 +146,6 @@ android {
 androidComponents {
     onVariants(selector().withName("nonRootRelease")) { variant ->
         variant.applicationId.set("ru.foghub.moonlight")
-        variant.outputs.each { output ->
-            output.versionCode.set(322)
-            output.versionName.set("12.2-foghub-beta.7")
-        }
     }
 }
 
@@ -156,6 +154,7 @@ dependencies {
     implementation 'org.bouncycastle:bcpkix-jdk18on:1.85'
     implementation 'org.jcodec:jcodec:0.2.5'
     implementation 'com.squareup.okhttp3:okhttp:5.5.0'
+    implementation 'com.google.zxing:core:3.5.4'
     implementation 'org.jmdns:jmdns:3.6.3'
     implementation 'com.github.cgutman:ShieldControllerExtensions:1.0.1'
 

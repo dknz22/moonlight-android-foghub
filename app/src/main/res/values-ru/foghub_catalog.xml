@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="foghub_controller_input">Ввод с контроллера</string>
+    <string name="foghub_input_shift">Сменить регистр</string>
+    <string name="foghub_input_space">Пробел</string>
+    <string name="foghub_input_erase">Удалить предыдущий символ</string>
     <string name="foghub_games">Игры</string>
     <string name="foghub_pcs">Компьютеры</string>
     <string name="foghub_game_detail">Карточка игры</string>
@@ -24,11 +28,13 @@
     <string name="foghub_all_regions">Все регионы</string>
     <string name="foghub_region_number">Регион %1$d</string>
     <string name="foghub_catalog_pc_filters">Фильтры компьютеров</string>
+    <string name="foghub_catalog_selected_region">Регион · %1$s</string>
     <string name="foghub_catalog_region">Регион</string>
     <string name="foghub_catalog_max_ping">Максимальный пинг FogHub, мс</string>
     <string name="foghub_catalog_max_price">Максимальная цена за час, ₽</string>
     <string name="foghub_catalog_min_rating">Минимальный рейтинг ПК</string>
     <string name="foghub_catalog_order">Сортировка</string>
+    <string name="foghub_catalog_quick_values">Готовые значения · %1$s</string>
     <string name="foghub_catalog_unlimited">Без ограничения</string>
     <string name="foghub_filter_reset">Сбросить</string>
     <string name="foghub_filter_apply">Применить</string>

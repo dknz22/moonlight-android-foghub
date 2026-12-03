@@ -1,0 +1,28 @@
+<resources>
+    <item type="id" name="foghub_receipt_input" />
+    <string name="foghub_balance_title">Balance</string>
+    <string name="foghub_balance_amount">Available balance</string>
+    <string name="foghub_top_up">Top up balance</string>
+    <string name="foghub_top_up_title">Top up</string>
+    <string name="foghub_operations">Transactions</string>
+    <string name="foghub_operations_empty">No transactions.</string>
+    <string name="foghub_operation_type">Transaction type</string>
+    <string name="foghub_operation_type_number">Type %1$d</string>
+    <string name="foghub_operation_date">Transaction date</string>
+    <string name="foghub_plans_choose">Choose an amount</string>
+    <string name="foghub_plans_empty">No top-up plans available.</string>
+    <string name="foghub_plan_bonus">Bonus %1$s</string>
+    <string name="foghub_plan_changed">This plan is no longer available. Choose another amount.</string>
+    <string name="foghub_receipt_email">Email for receipt</string>
+    <string name="foghub_amount_due">Amount to pay</string>
+    <string name="foghub_pay">Continue to payment</string>
+    <string name="foghub_payment_qr">Scan this code with your phone to pay.</string>
+    <string name="foghub_payment_no_qr">This payment link could not be displayed as a QR code.</string>
+    <string name="foghub_payment_open">Open payment link</string>
+    <string name="foghub_payment_no_browser">No app is available to open the payment link on this device.</string>
+    <string name="foghub_balance_refresh">Refresh balance</string>
+    <string name="foghub_payment_returned">If your payment hasn’t appeared yet, refresh the balance in a moment.</string>
+    <string name="foghub_payment_uncertain">FogHub couldn’t confirm whether an invoice was created. Check your balance and transactions before starting another payment.</string>
+    <string name="foghub_payment_no_link">FogHub created an invoice but didn’t return a usable payment link.</string>
+    <string name="foghub_payment_amount_changed">The invoice amount differs from the selected plan. Check the amount before paying.</string>
+</resources>

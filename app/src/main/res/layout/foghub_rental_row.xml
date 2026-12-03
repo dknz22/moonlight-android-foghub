@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:minHeight="46dp" android:gravity="center_vertical" android:baselineAligned="false"
+    android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+    <ImageView android:id="@+id/foghub_rental_row_icon" android:layout_width="22dp" android:layout_height="22dp"
+        android:importantForAccessibility="no" />
+    <TextView android:id="@+id/foghub_rental_row_label" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:layout_marginStart="12dp" android:fontFamily="sans-serif-medium"
+        android:textColor="@android:color/white" android:textSize="15sp" />
+    <TextView android:id="@+id/foghub_rental_row_value" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:paddingStart="4dp" android:gravity="end" android:textColor="@color/foghub_wallet_secondary"
+        android:textSize="15sp" />
+</LinearLayout>

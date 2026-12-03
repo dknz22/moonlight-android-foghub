@@ -34,13 +34,19 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone">
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:labelFor="@+id/foghub_favorite_input"
-                android:text="@string/foghub_favorite_note" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:labelFor="@+id/foghub_favorite_input" android:text="@string/foghub_favorite_note" />
+                <ImageButton android:id="@+id/foghub_favorite_refresh" android:layout_width="48dp" android:layout_height="48dp"
+                    android:background="@drawable/foghub_navigation_item" android:src="@drawable/ic_foghub_profile_refresh"
+                    android:contentDescription="@string/foghub_refresh_page" />
+            </LinearLayout>
             <EditText
+                style="@style/FogHubFormInput"
                 android:id="@id/foghub_favorite_input"
+                android:layout_marginTop="6dp"
+                android:singleLine="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textMultiLine|textCapSentences"
@@ -59,6 +65,7 @@
 
         <Button
             android:id="@+id/foghub_favorite_submit"
+            style="@style/FogHubWalletPrimary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -66,20 +73,13 @@
 
         <Button
             android:id="@+id/foghub_favorite_delete"
+            android:textColor="@color/foghub_wallet_coral"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAllCaps="false"
             android:text="@string/foghub_favorite_remove"
             android:visibility="gone" />
-
-        <Button
-            android:id="@+id/foghub_favorite_refresh"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAllCaps="false"
-            android:text="@string/foghub_refresh_page" />
 
         <Button
             android:id="@+id/foghub_favorite_cancel"

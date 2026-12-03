@@ -13,7 +13,6 @@
     <string name="foghub_hardware_rating">Оценка железа</string>
     <string name="foghub_launcher">Лаунчер</string>
     <string name="foghub_quote_price">Стоимость</string>
-    <string name="foghub_quote_balance">Баланс</string>
     <string name="foghub_quote_bonus">Бонусные минуты</string>
     <string name="foghub_earn_minutes">Накапливать минуты</string>
     <string name="foghub_spend_minutes">Использовать бонусы · %1$d мин</string>
@@ -42,4 +41,6 @@
     <string name="foghub_active_connecting">Аренда активна. Подключаем Moonlight…</string>
     <string name="foghub_checking_rental">Проверяем, открылась ли аренда в FogHub…</string>
     <string name="foghub_sync_closed">FogHub обновляет список после завершения аренды.</string>
+    <string name="foghub_saved_pairing">Сохранённая привязка</string>
+    <string name="foghub_pc_already_busy">Компьютер уже занят.</string>
 </resources>

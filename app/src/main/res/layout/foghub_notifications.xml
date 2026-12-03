@@ -1,0 +1,47 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView
+        style="@style/FogHubFormSection"
+        android:text="@string/foghub_favorite_manage" />
+    <LinearLayout style="@style/FogHubProfileGroup">
+        <Switch
+            style="@style/FogHubFormSwitch"
+            android:tag="notify_favorite_pc"
+            android:text="@string/foghub_notify_favorite_pc" />
+        <Switch
+            style="@style/FogHubFormSwitch"
+            android:tag="notify_favorite_game"
+            android:text="@string/foghub_notify_favorite_game" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/FogHubFormSection"
+        android:layout_marginTop="16dp"
+        android:text="@string/foghub_form_saves" />
+    <LinearLayout style="@style/FogHubProfileGroup">
+        <Switch
+            style="@style/FogHubFormSwitch"
+            android:tag="notify_save"
+            android:text="@string/foghub_notify_save" />
+        <Switch
+            style="@style/FogHubFormSwitch"
+            android:tag="notify_cloud_save"
+            android:text="@string/foghub_notify_cloud_save" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/FogHubFormSection"
+        android:layout_marginTop="16dp"
+        android:text="@string/foghub_form_sessions_pcs" />
+    <LinearLayout style="@style/FogHubProfileGroup">
+        <Switch
+            style="@style/FogHubFormSwitch"
+            android:tag="notify_session"
+            android:text="@string/foghub_notify_session" />
+        <Switch
+            style="@style/FogHubFormSwitch"
+            android:tag="notify_pc_offline"
+            android:text="@string/foghub_notify_pc_offline" />
+    </LinearLayout>
+
+    <include layout="@layout/foghub_form_footer" />
+</merge>

@@ -2,12 +2,13 @@ package com.limelight.foghub;
 
 import android.net.Uri;
 import android.text.InputType;
-import android.widget.CheckBox;
+import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.TextView;
 
 import com.limelight.R;
-import com.limelight.foghub.FogHubActivity.Page;
+import com.limelight.foghub.FogHubAccountFragment.Page;
 import com.limelight.utils.HelpLauncher;
 
 import org.json.JSONObject;
@@ -23,11 +24,11 @@ import java.util.function.Supplier;
 final class FogHubForms {
     private static final int TEXT = InputType.TYPE_CLASS_TEXT;
     private static final int SECRET = TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
-    private final FogHubActivity activity;
+    private final FogHubAccountFragment account;
     private Form editor;
 
-    FogHubForms(FogHubActivity activity) {
-        this.activity = activity;
+    FogHubForms(FogHubAccountFragment account) {
+        this.account = account;
     }
 
     void leave() { editor = null; }
@@ -39,13 +40,13 @@ final class FogHubForms {
     }
 
     void register() {
-        activity.page(Page.REGISTER, activity::login);
+        account.page(Page.REGISTER, account::login);
         Form form = new Form(null);
         form.login();
         form.password(R.string.foghub_password);
-        activity.link(R.string.foghub_terms, () ->
-                HelpLauncher.launchUrl(activity, "https://foghub.ru/site/reg#user-align"));
-        CheckBox rules = activity.check("align", R.string.foghub_agree, false);
+        account.link(R.string.foghub_terms, () ->
+                HelpLauncher.launchUrl(account.getActivity(), "https://foghub.ru/site/reg#user-align"));
+        CompoundButton rules = account.check("align", R.string.foghub_agree, false);
         rules.setOnCheckedChangeListener((button, checked) -> button.setError(null));
         form.bind("align", rules, () -> {
             if (!rules.isChecked()) {
@@ -53,25 +54,26 @@ final class FogHubForms {
             }
             return true;
         });
-        activity.note(activity.getString(R.string.foghub_optional_details));
+        account.note(account.getString(R.string.foghub_optional_details));
         form.input("referral", R.string.foghub_referral, TEXT, text -> text.isEmpty() ? JSONObject.NULL : text);
         form.region();
         form.check("only_fh", R.string.foghub_only_fh, true);
-        form.submit(R.string.foghub_register, body -> activity.signIn(FogHubApi.Endpoint.REGISTER, body));
+        form.submit(R.string.foghub_register, body -> account.signIn(FogHubApi.Endpoint.REGISTER, body));
     }
 
     void recover() {
-        activity.page(Page.RECOVER, activity::login);
-        activity.note(activity.getString(R.string.foghub_recovery_help));
+        account.page(Page.RECOVER, account::login);
+        account.note(account.getString(R.string.foghub_recovery_help));
         Form form = new Form(null);
-        form.login();
-        form.submit(R.string.foghub_send_link, body -> activity.request(FogHubApi.Endpoint.RESTORE, body,
+        EditText login = form.login();
+        Runnable sendLink = form.submit(R.string.foghub_send_link, body -> account.request(FogHubApi.Endpoint.RESTORE, body,
                 result -> confirmation(Page.LINK_SENT, result)));
-        activity.link(R.string.foghub_enter_token, this::reset);
+        account.submitOnDone(login, sendLink);
+        account.link(R.string.foghub_enter_token, this::reset);
     }
 
     void reset() {
-        activity.page(Page.RESET, this::recover);
+        account.page(Page.RESET, this::recover);
         Form form = new Form(null);
         form.input("token", R.string.foghub_token_or_link, SECRET, value -> {
             String token = required(value.trim());
@@ -84,29 +86,29 @@ final class FogHubForms {
             }
             return token;
         });
-        form.password(R.string.foghub_new_password);
-        form.submit(R.string.foghub_set_password, body -> activity.request(FogHubApi.Endpoint.CHANGE_PASSWORD, body,
+        EditText password = form.password(R.string.foghub_new_password);
+        Runnable changePassword = form.submit(R.string.foghub_set_password, body -> account.request(FogHubApi.Endpoint.CHANGE_PASSWORD, body,
                 result -> confirmation(Page.PASSWORD_CHANGED, result)));
+        account.submitOnDone(password, changePassword);
     }
 
     void confirmation(Page page, JSONObject result) {
-        activity.page(page, activity::login);
+        account.page(page, account::login);
         boolean linkSent = page == Page.LINK_SENT;
         int fallback = linkSent ? R.string.foghub_link_sent : R.string.foghub_password_changed;
         Object message = result == null ? null : result.opt("message");
-        activity.note(message instanceof String && !((String) message).isEmpty() ?
-                (String) message : activity.getString(fallback));
+        account.note(message instanceof String && !((String) message).isEmpty() ?
+                (String) message : account.getString(fallback));
         if (linkSent) {
-            activity.button(R.string.foghub_enter_token, this::reset);
+            account.button(R.string.foghub_enter_token, this::reset);
         } else {
-            activity.button(R.string.foghub_return_login, activity::login);
+            account.button(R.string.foghub_return_login, account::login);
         }
     }
 
     void editProfile(JSONObject user) {
-        activity.page(Page.EDIT, activity::profile);
-        Form form = new Form(user);
-        editor = form;
+        account.page(Page.EDIT, account::profile);
+        Form form = settings(user, R.layout.foghub_edit_profile);
         form.region();
         form.check("resume", R.string.foghub_resume);
         form.check("only_fh", R.string.foghub_only_fh);
@@ -115,45 +117,51 @@ final class FogHubForms {
         form.password(R.string.foghub_optional_password);
         form.submit(R.string.foghub_save_changes, body -> {
             if (body.length() == 0) {
-                activity.profile();
+                account.profile();
                 return;
             }
-            activity.request(FogHubApi.Endpoint.UPDATE, body, result -> activity.showUser(result.getJSONObject("user")));
+            account.request(FogHubApi.Endpoint.UPDATE, body, result -> account.showUser(result.getJSONObject("user")));
         });
     }
 
     void notifications() {
-        activity.page(Page.NOTIFICATIONS, activity::profile);
+        account.page(Page.NOTIFICATIONS, account::profile);
         refreshNotifications();
     }
 
     void refreshNotifications() {
-        activity.request(FogHubApi.Endpoint.NOTIFICATIONS, null, result -> {
+        account.request(FogHubApi.Endpoint.NOTIFICATIONS, null, result -> {
             JSONObject latest = result.getJSONObject("notifications");
             if (editor != null) {
                 refreshFields(latest);
                 return;
             }
             // A retry button may remain from the initial read.
-            activity.page(Page.NOTIFICATIONS, activity::profile);
-            Form form = new Form(latest);
-            editor = form;
+            account.page(Page.NOTIFICATIONS, account::profile);
+            Form form = settings(latest, R.layout.foghub_notifications);
             for (FogHubApi.NotificationFlag flag : FogHubApi.NotificationFlag.values()) {
                 form.check(flag.key, flag.label);
             }
             form.submit(R.string.foghub_save_changes, body -> {
                 if (body.length() == 0) {
-                    activity.profile();
+                    account.profile();
                     return;
                 }
-                activity.request(FogHubApi.Endpoint.UPDATE_NOTIFICATIONS, body, updated -> activity.profile());
+                account.request(FogHubApi.Endpoint.UPDATE_NOTIFICATIONS, body, updated -> account.profile());
             });
-            activity.draftRestored();
+            account.draftRestored();
         });
     }
 
+    private Form settings(JSONObject original, int layout) {
+        ViewGroup container = account.getView().findViewById(R.id.foghub_fields);
+        account.getActivity().getLayoutInflater().inflate(layout, container);
+        editor = new Form(original, container);
+        return editor;
+    }
+
     private IllegalArgumentException invalid(int message) {
-        return new IllegalArgumentException(activity.getString(message));
+        return new IllegalArgumentException(account.getString(message));
     }
 
     private String required(String value) {
@@ -181,11 +189,17 @@ final class FogHubForms {
 
     private final class Form {
         private JSONObject original;
+        private final ViewGroup settings;
         private final List<Field> fields = new ArrayList<>();
         private final List<Consumer<JSONObject>> updates = new ArrayList<>();
 
         Form(JSONObject original) {
+            this(original, null);
+        }
+
+        Form(JSONObject original, ViewGroup settings) {
             this.original = original;
+            this.settings = settings;
         }
 
         void bind(String key, TextView view, Supplier<Object> read) {
@@ -197,10 +211,7 @@ final class FogHubForms {
                     }
                     return true;
                 } catch (IllegalArgumentException invalid) {
-                    view.setError(invalid.getMessage());
-                    if (!view.requestFocusFromTouch()) {
-                        activity.error(invalid.getMessage());
-                    }
+                    account.fieldError(view, invalid.getMessage());
                     return false;
                 }
             });
@@ -209,9 +220,16 @@ final class FogHubForms {
         EditText input(String key, int label, int type, Function<String, Object> parse) {
             Supplier<String> initial = () -> original == null || type == SECRET || original.isNull(key)
                     ? "" : original.optString(key);
-            EditText field = activity.field(label, type, initial.get());
+            EditText field;
+            if (settings == null) {
+                field = account.field(key, label, type, initial.get());
+            } else {
+                field = settings.findViewWithTag(key);
+                field.setText(initial.get());
+                FogHubCatalog.enableTvKeyboard(field);
+            }
             if (type != SECRET) {
-                activity.rememberText(key, field, initial);
+                account.rememberText(key, field, initial);
                 if (original != null) updates.add(latest -> {
                     String next = latest.isNull(key) ? "" : latest.optString(key);
                     if (initial.get().contentEquals(field.getText()) && !next.contentEquals(field.getText())) {
@@ -223,13 +241,13 @@ final class FogHubForms {
             return field;
         }
 
-        void login() {
-            input("login", R.string.foghub_login_label, TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+        EditText login() {
+            return input("login", R.string.foghub_login_label, TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
                     text -> required(text.trim()));
         }
 
-        void password(int label) {
-            input("password", label, SECRET, text -> {
+        EditText password(int label) {
+            return input("password", label, SECRET, text -> {
                 int length = text.codePointCount(0, text.length());
                 if (length < 8 || length > 20) {
                     throw invalid(R.string.foghub_password_length);
@@ -263,15 +281,22 @@ final class FogHubForms {
         }
 
         void check(String key, int label, boolean initial) {
-            CheckBox field = activity.check(key, label, () -> original == null ? initial : original.optBoolean(key));
+            CompoundButton field;
+            if (settings == null) {
+                field = account.check(key, label, initial);
+            } else {
+                field = settings.findViewWithTag(key);
+                account.rememberChecked(key, field, () -> original.optBoolean(key));
+            }
+            field.setOnCheckedChangeListener((button, checked) -> button.setError(null));
             if (original != null) updates.add(latest -> {
                 if (field.isChecked() == original.optBoolean(key)) field.setChecked(latest.optBoolean(key));
             });
             bind(key, field, () -> original != null && original.optBoolean(key) == field.isChecked() ? null : field.isChecked());
         }
 
-        void submit(int label, Consumer<JSONObject> send) {
-            activity.button(label, () -> {
+        Runnable submit(int label, Consumer<JSONObject> send) {
+            Runnable submit = () -> {
                 Map<String, Object> values = new LinkedHashMap<>();
                 for (Field field : fields) {
                     if (!field.collect(values)) {
@@ -279,7 +304,10 @@ final class FogHubForms {
                     }
                 }
                 send.accept(new JSONObject(values));
-            });
+            };
+            if (settings == null) account.button(label, submit);
+            else settings.findViewById(R.id.foghub_form_save).setOnClickListener(v -> submit.run());
+            return submit;
         }
     }
 }

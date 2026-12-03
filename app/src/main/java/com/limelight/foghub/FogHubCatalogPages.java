@@ -83,11 +83,12 @@ final class FogHubCatalogPages {
     private boolean more;
     int firstPage, total = -1;
     int anchorPage = 1, anchorRow, top;
+    private int anchorId;
     int focusedId, screenHeightDp;
     boolean focusedBookmark;
 
     int[] saveAnchor() {
-        return new int[]{anchorPage, anchorRow, top, focusedId, focusedBookmark ? 1 : 0, screenHeightDp};
+        return new int[]{anchorPage, anchorRow, top, focusedId, focusedBookmark ? 1 : 0, screenHeightDp, anchorId};
     }
 
     void restoreAnchor(int[] anchor) {
@@ -98,6 +99,7 @@ final class FogHubCatalogPages {
         focusedId = anchor.length >= 4 ? anchor[3] : 0;
         focusedBookmark = anchor.length >= 5 && anchor[4] != 0;
         screenHeightDp = anchor.length >= 6 ? anchor[5] : 0;
+        anchorId = anchor.length >= 7 ? anchor[6] : 0;
     }
 
     int topForScreen(int heightDp) {
@@ -284,14 +286,16 @@ final class FogHubCatalogPages {
             Row row = rows.get(position);
             anchorPage = row.page;
             anchorRow = row.index;
+            anchorId = row.id;
             top = offset;
         }
     }
 
     int anchorIndex() {
-        if (focusedId != 0) {
+        int id = focusedId != 0 ? focusedId : anchorId;
+        if (id != 0) {
             for (int i = 0; i < rows.size(); i++) {
-                if (rows.get(i).id == focusedId) return i;
+                if (rows.get(i).id == id) return i;
             }
         }
         for (int i = 0; i < rows.size(); i++) {

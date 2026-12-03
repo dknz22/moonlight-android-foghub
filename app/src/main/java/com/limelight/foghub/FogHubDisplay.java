@@ -73,8 +73,11 @@ final class FogHubDisplay {
     static int pingMillis(JSONObject pc) {
         Object value = pc == null ? null : pc.opt("ping");
         if (!(value instanceof Integer) && !(value instanceof Long)) return -1;
-        long ms = ((Number) value).longValue();
-        return ms >= 0 && ms <= Integer.MAX_VALUE ? (int) ms : -1;
+        return pingMillis(((Number) value).longValue());
+    }
+
+    static int pingMillis(long millis) {
+        return millis >= 0 && millis <= Integer.MAX_VALUE ? Math.max(4, (int) millis) : -1;
     }
 
     static String ping(Context context, JSONObject pc) {
@@ -163,7 +166,7 @@ final class FogHubDisplay {
         });
     }
 
-    static void row(LinearLayout rows, int label, String value) {
+    static LinearLayout row(LinearLayout rows, int label, String value) {
         Context context = rows.getContext();
         float density = rows.getResources().getDisplayMetrics().density;
         LinearLayout line = new LinearLayout(context);
@@ -179,6 +182,7 @@ final class FogHubDisplay {
         detail.setText(value == null ? context.getString(R.string.foghub_value_unknown) : value);
         line.addView(detail, new LinearLayout.LayoutParams(0, -2, 1));
         rows.addView(line);
+        return line;
     }
 
     static void primary(Button button) {

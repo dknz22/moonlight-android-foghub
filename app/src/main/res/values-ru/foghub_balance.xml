@@ -1,0 +1,27 @@
+<resources>
+    <string name="foghub_balance_title">Баланс</string>
+    <string name="foghub_balance_amount">На счёте</string>
+    <string name="foghub_top_up">Пополнить баланс</string>
+    <string name="foghub_top_up_title">Пополнение</string>
+    <string name="foghub_operations">Операции</string>
+    <string name="foghub_operations_empty">Операций нет.</string>
+    <string name="foghub_operation_type">Тип операции</string>
+    <string name="foghub_operation_type_number">Тип %1$d</string>
+    <string name="foghub_operation_date">Дата операции</string>
+    <string name="foghub_plans_choose">Выберите тариф</string>
+    <string name="foghub_plans_empty">Сейчас нет тарифов для пополнения.</string>
+    <string name="foghub_plan_bonus">Бонус %1$s</string>
+    <string name="foghub_plan_changed">Тариф больше недоступен. Выберите другой.</string>
+    <string name="foghub_receipt_email">Эл. почта для чека</string>
+    <string name="foghub_amount_due">К оплате</string>
+    <string name="foghub_pay">Перейти к оплате</string>
+    <string name="foghub_payment_qr">Отсканируйте код телефоном, чтобы оплатить.</string>
+    <string name="foghub_payment_no_qr">Не удалось показать платёжную ссылку в виде QR-кода.</string>
+    <string name="foghub_payment_open">Открыть ссылку на оплату</string>
+    <string name="foghub_payment_no_browser">На устройстве нет приложения для открытия платёжной ссылки.</string>
+    <string name="foghub_balance_refresh">Обновить баланс</string>
+    <string name="foghub_payment_returned">Если пополнения пока нет, обновите баланс чуть позже.</string>
+    <string name="foghub_payment_uncertain">FogHub не подтвердил создание счёта. Перед повторной оплатой проверьте баланс и операции.</string>
+    <string name="foghub_payment_no_link">FogHub создал счёт, но не вернул рабочую ссылку на оплату.</string>
+    <string name="foghub_payment_amount_changed">Сумма счёта отличается от выбранного тарифа. Проверьте сумму перед оплатой.</string>
+</resources>

@@ -1,0 +1,37 @@
+<resources>
+    <color name="foghub_wallet_background">#1B1D22</color>
+    <color name="foghub_wallet_surface">#282B31</color>
+    <color name="foghub_wallet_petrol">#10393F</color>
+    <color name="foghub_wallet_mint">#83EACE</color>
+    <color name="foghub_wallet_secondary">#BCBEC5</color>
+    <color name="foghub_wallet_divider">#50545C</color>
+    <color name="foghub_wallet_coral">#FF958D</color>
+    <color name="foghub_wallet_amber">#F8BF55</color>
+
+    <style name="FogHubWalletTheme" parent="FogHubTheme">
+        <item name="android:windowBackground">@color/foghub_wallet_background</item>
+        <item name="android:colorBackground">@color/foghub_wallet_background</item>
+        <item name="android:colorAccent">@color/foghub_wallet_mint</item>
+        <item name="android:textColorSecondary">@color/foghub_wallet_secondary</item>
+        <item name="android:actionBarStyle">@style/FogHubWalletActionBar</item>
+    </style>
+
+    <style name="FogHubWalletActionBar" parent="@android:style/Widget.Material.ActionBar.Solid">
+        <item name="android:background">@color/foghub_wallet_background</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
+    <style name="FogHubWalletPrimary" parent="@android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/foghub_wallet_primary</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textColor">@color/foghub_wallet_primary_text</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+</resources>

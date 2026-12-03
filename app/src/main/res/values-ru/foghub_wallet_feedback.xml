@@ -1,0 +1,5 @@
+<resources>
+    <string name="foghub_wallet_invoice_unknown">Статус счёта неизвестен</string>
+    <string name="foghub_wallet_check_before_paying">Перед повторной оплатой проверьте баланс и операции.</string>
+    <string name="foghub_wallet_no_checkout">Ссылка на оплату недоступна</string>
+</resources>

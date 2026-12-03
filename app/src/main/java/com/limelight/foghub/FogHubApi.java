@@ -65,6 +65,9 @@ public final class FogHubApi {
         RESTORE("POST", "user/restore", false),
         CHANGE_PASSWORD("POST", "user/change-password", false),
         ME("GET", "user/me", true),
+        OPERATIONS("GET", "user/operations", true),
+        PLANS("GET", "user/plans", true),
+        PAY("POST", "user/pay", true),
         UPDATE("PATCH", "user/update", true),
         NOTIFICATIONS("GET", "user/notifications", true),
         UPDATE_NOTIFICATIONS("PATCH", "user/notifications", true),
@@ -73,6 +76,11 @@ public final class FogHubApi {
         GAME("GET", "game/view", false),
         PCS("GET", "pc", false),
         PC("GET", "pc/view", false),
+        PC_BOOKING_INFO("GET", "pc/view", true),
+        BOOKINGS("GET", "pc/bookings", true),
+        CREATE_BOOKING("POST", "pc/book", true),
+        UPDATE_BOOKING("PATCH", "pc/book", true),
+        DELETE_BOOKING("DELETE", "pc/book", true),
         FAVORITE_PCS("GET", "pc", true),
         PC_FAVORITE_INFO("GET", "pc/view", true),
         SET_PC_FAVORITE("POST", "pc/favorite", true),
@@ -97,10 +105,14 @@ public final class FogHubApi {
 
         private boolean accepts(JSONObject data) {
             Object result = data.opt("result");
-            if (this == GAMES || this == PCS || this == FAVORITE_PCS || this == GAME_SEARCH || this == SESSIONS) {
+            if (switch (this) {
+                case GAMES, PCS, FAVORITE_PCS, GAME_SEARCH, SESSIONS, OPERATIONS, PLANS, BOOKINGS -> true;
+                default -> false;
+            }) {
                 if ((result != null && !"success".equals(result)) || !validItems(data.optJSONArray("items"))) {
                     return false;
                 }
+                if (this == PLANS) return true;
                 if (this == GAME_SEARCH) {
                     JSONObject pagination = data.optJSONObject("pagination");
                     return pagination != null && pagination.opt("more") instanceof Boolean;
@@ -130,7 +142,19 @@ public final class FogHubApi {
                     return NotificationFlag.accepts(data.optJSONObject("notifications"));
                 case RESTORE:
                 case CHANGE_PASSWORD:
+                case DELETE_BOOKING:
                     return true;
+                case PAY:
+                    return hasInteger(data, "payment_id", 1, Long.MAX_VALUE)
+                            && hasInteger(data, "amount", 0, Integer.MAX_VALUE)
+                            && !text(data.opt("provider")).isEmpty();
+                case CREATE_BOOKING:
+                case UPDATE_BOOKING:
+                    return validBooking(data.optJSONObject("booking"));
+                case PC_BOOKING_INFO:
+                    JSONObject pc = data.optJSONObject("pc");
+                    return hasId(pc, "id") && data.opt("can_book") instanceof Boolean
+                            && validBookingRules(pc.optJSONObject("booking"));
                 case GAME:
                     return hasId(data.optJSONObject("game"), "id");
                 case PC_FAVORITE_INFO:
@@ -182,15 +206,40 @@ public final class FogHubApi {
                     && (session.isNull("game_id") || hasId(session, "game_id"));
         }
 
+        private static boolean validBooking(JSONObject item) {
+            return hasInteger(item, "id", 1, Long.MAX_VALUE) && hasId(item, "pc_id")
+                    && hasInteger(item, "status", 0, Integer.MAX_VALUE)
+                    && item.opt("is_own") instanceof Boolean && !text(item.opt("date_start")).isEmpty()
+                    && hasInteger(item, "length", 1, Integer.MAX_VALUE);
+        }
+
+        private static boolean validBookingRules(JSONObject rules) {
+            if (rules == null || !(rules.opt("enabled") instanceof Boolean enabled)) return false;
+            if (!enabled) return true;
+            return rules.opt("can_book") instanceof Boolean
+                    && hasInteger(rules, "max_length", 0, Integer.MAX_VALUE)
+                    && hasInteger(rules, "days", 0, Integer.MAX_VALUE)
+                    && hasInteger(rules, "penalty", 0, Integer.MAX_VALUE)
+                    && hasInteger(rules, "delay", 0, Integer.MAX_VALUE);
+        }
+
         private boolean validItems(JSONArray items) {
             if (items == null) {
                 return false;
             }
             for (int i = 0; i < items.length(); i++) {
                 JSONObject item = items.optJSONObject(i);
-                if (this == SESSIONS ? !validSession(item) : !hasId(item, "id")) {
-                    return false;
-                }
+                boolean valid = switch (this) {
+                    case SESSIONS -> validSession(item);
+                    case BOOKINGS -> validBooking(item);
+                    case OPERATIONS -> hasInteger(item, "id", 1, Long.MAX_VALUE)
+                            && hasInteger(item, "value", Long.MIN_VALUE, Long.MAX_VALUE)
+                            && hasInteger(item, "type", 1, 2) && !text(item.opt("date_in")).isEmpty();
+                    case PLANS -> hasId(item, "id") && hasInteger(item, "price", 0, Integer.MAX_VALUE)
+                            && hasInteger(item, "bonus", 0, Integer.MAX_VALUE);
+                    default -> hasId(item, "id");
+                };
+                if (!valid) return false;
             }
             return true;
         }
@@ -253,7 +302,8 @@ public final class FogHubApi {
         if (endpoint.authenticated ? !validToken(bearer) : bearer != null) {
             throw new IllegalArgumentException("Unexpected or missing FogHub authorization");
         }
-        if ("GET".equals(endpoint.method) != (body == null)) {
+        boolean read = "GET".equals(endpoint.method);
+        if ((read || endpoint == Endpoint.DELETE_BOOKING) != (body == null)) {
             throw new IllegalArgumentException("Unexpected or missing FogHub request body");
         }
         HttpUrl.Builder url = HttpUrl.get(BASE_URL + endpoint.path).newBuilder();
@@ -267,7 +317,7 @@ public final class FogHubApi {
                 .url(url.build())
                 .tag(Endpoint.class, endpoint)
                 .header("Accept", JSON.toString())
-                .method(endpoint.method, body == null ? null : new JsonBody(body));
+                .method(endpoint.method, read ? null : new OneShotBody(body));
         if (endpoint.authenticated) {
             request.header("Authorization", "Bearer " + bearer);
         }
@@ -287,15 +337,15 @@ public final class FogHubApi {
         return true;
     }
 
-    private static final class JsonBody extends RequestBody {
+    private static final class OneShotBody extends RequestBody {
         private final byte[] bytes;
 
-        JsonBody(JSONObject body) {
-            bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+        OneShotBody(JSONObject body) {
+            bytes = body == null ? new byte[0] : body.toString().getBytes(StandardCharsets.UTF_8);
         }
 
         @Override public MediaType contentType() {
-            return JSON;
+            return bytes.length == 0 ? null : JSON;
         }
 
         @Override public long contentLength() {
@@ -307,7 +357,7 @@ public final class FogHubApi {
         }
 
         @Override public boolean isOneShot() {
-            // OkHttp may resend a replayable body after HTTP 503 with Retry-After: 0.
+            // Even the empty booking DELETE must not be replayed after a 503 with Retry-After: 0.
             return true;
         }
     }

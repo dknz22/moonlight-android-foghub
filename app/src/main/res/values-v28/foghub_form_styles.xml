@@ -1,0 +1,5 @@
+<resources>
+    <style name="FogHubFormSection" parent="FogHubFormSectionBase">
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+</resources>

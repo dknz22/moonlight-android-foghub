@@ -13,6 +13,7 @@ import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 
@@ -687,7 +688,7 @@ public class FogHubSavedPcsTest {
         ComputerDetails first = paired("moon-pc", 1);
         FogHubSavedPcs store = open();
         save(store, first, 411, 0, 100);
-        assertEquals(0, store.forHost(first).millis);
+        assertEquals(4, store.forHost(first).millis);
         assertNull(store.forHost(paired("moon-pc", 2)));
         ComputerDetails personal = new ComputerDetails(first);
         personal.uuid = "personal";
@@ -699,7 +700,12 @@ public class FogHubSavedPcsTest {
         assertNotNull("Keep the restart window even while the saved PC reports unpaired", store.bindingFor(first));
         first.state = ComputerDetails.State.OFFLINE;
         first.pairState = null;
-        assertEquals(100, open().forHost(first).receivedAt);
+        JSONArray legacy = new JSONArray(disk.get());
+        legacy.getJSONArray(0).put(3, 2);
+        disk.set(legacy.toString());
+        FogHubSavedPcs.Reading restored = open().forHost(first);
+        assertEquals(4, restored.millis);
+        assertEquals(100, restored.receivedAt);
     }
 
     @Test public void firstUseAndDeletedTileChoosePinEvenIfAccountOffersResume() {

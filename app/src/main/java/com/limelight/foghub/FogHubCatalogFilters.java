@@ -4,14 +4,16 @@ import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.method.DigitsKeyListener;
-import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -32,6 +34,7 @@ final class FogHubCatalogFilters {
     private Button region;
     private EditText ping, price, rating;
     private int regionId;
+    private String regionLabel;
 
     FogHubCatalogFilters(FogHubCatalogActivity host, View root) {
         this.host = host;
@@ -40,15 +43,12 @@ final class FogHubCatalogFilters {
         scroll.setFocusable(false);
         reset = root.findViewById(R.id.foghub_filter_reset);
         apply = root.findViewById(R.id.foghub_filter_apply);
-        FogHubDisplay.primary(apply);
+        region = root.findViewById(R.id.foghub_filter_region);
+        FogHubDisplay.fitWidth(scroll, root.findViewById(R.id.foghub_filter_body));
     }
 
     void computers(FogHubPcFilter filter, String regionName, Bundle draft, Runnable chooseRegion,
                    Consumer<FogHubPcFilter> submit) {
-        region = new Button(host, null, android.R.attr.spinnerStyle);
-        region.setAllCaps(false);
-        region.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        field(R.string.foghub_catalog_region, region);
         selectRegion(draft.getInt("region", filter.region), regionName);
         region.setOnClickListener(v -> chooseRegion.run());
         ping = number(R.string.foghub_catalog_max_ping, false, draft.getString("ping", filter.maxPing < 0 ? "" : String.valueOf(filter.maxPing)),
@@ -71,7 +71,12 @@ final class FogHubCatalogFilters {
             if (stars != null && (stars.signum() < 0 || stars.compareTo(BigDecimal.valueOf(5)) > 0)) {
                 rating.setError(host.getString(R.string.foghub_catalog_rating_invalid));
             }
-            if (delay == -2 || kopeks == -2 || rating.getError() != null) return;
+            for (EditText field : new EditText[]{ping, price, rating}) {
+                if (field.getError() != null) {
+                    field.requestFocus();
+                    return;
+                }
+            }
             submit.accept(new FogHubPcFilter(regionId, (int) delay, kopeks, stars == null ? -1 : stars.doubleValue(),
                     FogHubPcFilter.Order.values()[order.getSelectedItemPosition()]));
         });
@@ -85,16 +90,15 @@ final class FogHubCatalogFilters {
         return value.stripTrailingZeros().toPlainString().replace('.', separator);
     }
 
-    private void field(int title, View control) {
+    private void addLabel(int title, View control) {
         TextView label = new TextView(host);
         label.setText(title);
         label.setTextSize(15);
-        label.setPadding(0, host.dp(12), 0, 0);
+        label.setPadding(0, host.dp(12), 0, host.dp(6));
         control.setId(View.generateViewId());
         label.setLabelFor(control.getId());
         control.setMinimumHeight(host.dp(48));
         body.addView(label, -1, -2);
-        body.addView(control, -1, -2);
     }
 
     private Spinner choices(int title, String[] items) {
@@ -102,24 +106,60 @@ final class FogHubCatalogFilters {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(host, android.R.layout.simple_spinner_item, items);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
-        field(title, spinner);
+        addLabel(title, spinner);
+        FrameLayout frame = new FrameLayout(host);
+        frame.setBackgroundResource(R.drawable.foghub_wallet_receipt_field);
+        frame.setAddStatesFromChildren(true);
+        frame.addView(spinner, -1, -2);
+        body.addView(frame, -1, -2);
         return spinner;
     }
 
     private EditText number(int label, boolean decimal, String value, String... suggestions) {
         AutoCompleteTextView input = new AutoCompleteTextView(host);
+        input.setBackgroundResource(R.drawable.foghub_wallet_receipt_field);
+        input.setPadding(host.dp(14), host.dp(8), host.dp(14), host.dp(8));
         input.setSingleLine();
         input.setKeyListener(DigitsKeyListener.getInstance(decimal ? "0123456789.," : "0123456789"));
         input.setRawInputType(InputType.TYPE_CLASS_NUMBER | (decimal ? InputType.TYPE_NUMBER_FLAG_DECIMAL : 0));
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
         input.setImeOptions(EditorInfo.IME_ACTION_NEXT);
         input.setHint(R.string.foghub_catalog_unlimited);
-        input.setThreshold(1);
-        input.setAdapter(new ArrayAdapter<>(host, android.R.layout.simple_dropdown_item_1line, suggestions));
-        input.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, android.R.drawable.arrow_down_float, 0);
         input.setText(value, false);
-        input.setOnClickListener(v -> input.showDropDown());
-        field(label, input);
+        addLabel(label, input);
+        if (FogHubCatalog.enableTvKeyboard(input)) {
+            // Android TV gives the IME focus. A separate D-pad target keeps all presets available.
+            LinearLayout row = new LinearLayout(host);
+            row.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
+            ImageButton presets = new ImageButton(host);
+            presets.setId(View.generateViewId());
+            input.setNextFocusRightId(presets.getId());
+            presets.setNextFocusLeftId(input.getId());
+            presets.setImageResource(android.R.drawable.arrow_down_float);
+            presets.setBackgroundResource(R.drawable.foghub_wallet_outline);
+            presets.setContentDescription(host.getString(R.string.foghub_catalog_quick_values, host.getString(label)));
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(host.dp(48), host.dp(48));
+            size.setMarginStart(host.dp(6));
+            row.addView(presets, size);
+            presets.setOnClickListener(v -> {
+                PopupMenu menu = new PopupMenu(host, presets);
+                for (String suggestion : suggestions) menu.getMenu().add(suggestion);
+                menu.setOnMenuItemClickListener(item -> {
+                    input.setText(item.getTitle(), false);
+                    input.setSelection(input.length());
+                    input.setError(null);
+                    return true;
+                });
+                menu.show();
+            });
+            body.addView(row, -1, -2);
+        } else {
+            input.setThreshold(1);
+            input.setAdapter(new ArrayAdapter<>(host, android.R.layout.simple_dropdown_item_1line, suggestions));
+            input.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, android.R.drawable.arrow_down_float, 0);
+            input.setOnClickListener(v -> input.showDropDown());
+            body.addView(input, -1, -2);
+        }
         return input;
     }
 
@@ -137,13 +177,13 @@ final class FogHubCatalogFilters {
 
     private long boundary(EditText input, int scale, long max) {
         BigDecimal value = decimal(input);
-        if (value == null) return input.getError() == null ? -1 : -2;
+        if (value == null) return -1;
         try {
             long result = value.movePointRight(scale).longValueExact();
             if (result >= 0 && result <= max) return result;
         } catch (ArithmeticException ignored) {}
         input.setError(host.getString(R.string.foghub_catalog_number_invalid));
-        return -2;
+        return -1;
     }
 
     int selectedRegion() {
@@ -152,14 +192,15 @@ final class FogHubCatalogFilters {
 
     void selectRegion(int id, String name) {
         regionId = id;
-        region.setText(name);
+        regionLabel = name;
+        region.setText(host.getString(R.string.foghub_catalog_selected_region, name));
     }
 
     Bundle save() {
         Bundle state = new Bundle();
         state.putInt("scroll", scroll.getScrollY());
         state.putInt("region", regionId);
-        state.putString("regionName", region.getText().toString());
+        state.putString("regionName", regionLabel);
         state.putString("ping", ping.getText().toString());
         state.putString("price", price.getText().toString());
         state.putString("rating", rating.getText().toString());

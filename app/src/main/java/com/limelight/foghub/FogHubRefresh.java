@@ -36,7 +36,7 @@ final class FogHubRefresh extends FrameLayout {
         return refresh;
     }
 
-    private FogHubRefresh(View content, boolean wrapHeight) {
+    FogHubRefresh(View content, boolean wrapHeight) {
         super(content.getContext());
         this.content = content;
         addView(content, new LayoutParams(-1, wrapHeight ? -2 : -1));

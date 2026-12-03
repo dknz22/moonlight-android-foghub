@@ -1,6 +1,5 @@
 package com.limelight.foghub;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -29,7 +28,7 @@ import java.util.concurrent.Executors;
 
 import okhttp3.Call;
 
-public final class FogHubFavoriteActivity extends Activity {
+public final class FogHubFavoriteActivity extends FogHubInputActivity {
     private static final String PC = "foghub.favorite.pc", NAME = "foghub.favorite.name", OWNER = "foghub.favorite.owner";
     private static final int SIGN_IN = 1;
     private static final InputFilter[] NOTE_LIMIT = {(source, start, end, dest, left, right) ->
@@ -50,7 +49,7 @@ public final class FogHubFavoriteActivity extends Activity {
     private Button submit, remove;
     private View fields, progress;
     private FogHubRefresh refreshView;
-    private Button refreshButton;
+    private View refreshButton;
 
     public static Intent forPc(Context context, int pcId, String pcName) {
         return new Intent(context, FogHubFavoriteActivity.class).putExtra(PC, pcId).putExtra(NAME, pcName)
@@ -95,7 +94,7 @@ public final class FogHubFavoriteActivity extends Activity {
         progress = findViewById(R.id.foghub_favorite_progress);
         submit = findViewById(R.id.foghub_favorite_submit);
         remove = findViewById(R.id.foghub_favorite_delete);
-        FogHubDisplay.primary(submit);
+        FogHubCatalog.enableTvKeyboard(note);
         note.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void afterTextChanged(Editable s) {}

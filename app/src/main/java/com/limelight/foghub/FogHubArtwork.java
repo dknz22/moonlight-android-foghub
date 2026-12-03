@@ -97,7 +97,10 @@ final class FogHubArtwork {
     }
 
     void cancelAll() {
-        for (Load job : pending.values()) job.call.cancel();
+        for (Load job : pending.values()) {
+            job.target.setTag(null);
+            job.call.cancel();
+        }
         workers.getQueue().clear();
         pending.clear();
         main.removeCallbacksAndMessages(null);

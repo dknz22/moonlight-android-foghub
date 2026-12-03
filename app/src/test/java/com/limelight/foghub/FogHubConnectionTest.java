@@ -115,6 +115,8 @@ public class FogHubConnectionTest {
         connection.cancel();
         worker.shutdownNow();
         server.close();
+        assertTrue("The connection worker must release the PC before the next test",
+                worker.awaitTermination(10, TimeUnit.SECONDS));
     }
 
     static JSONObject quote(boolean resume) throws Exception {
@@ -532,7 +534,10 @@ public class FogHubConnectionTest {
         Future<IOException> first = connect(false);
         assertActiveRentalLookup();
         assertEquals("GET", server.takeRequest(2, TimeUnit.SECONDS).getMethod());
-        assertEquals("POST", server.takeRequest(2, TimeUnit.SECONDS).getMethod());
+        assertTrue("The native PIN exchange must start", host.started.await(10, TimeUnit.SECONDS));
+        RecordedRequest authorization = server.takeRequest(2, TimeUnit.SECONDS);
+        assertNotNull("The PIN exchange must submit the play request", authorization);
+        assertEquals("POST", authorization.getMethod());
         FogHubConnection opening = new FogHubConnection(api, NO_DELAY, (manager, address, pcId) -> {
             throw new AssertionError("The confirmed PIN exchange still owns this PC");
         });

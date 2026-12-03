@@ -1,47 +1,50 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
     <ScrollView android:id="@+id/foghub_quote_scroll"
-        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_weight="1">
         <LinearLayout android:id="@+id/foghub_quote_body"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
-            android:gravity="center_horizontal" android:paddingTop="16dp" android:paddingBottom="8dp">
-            <ImageView android:layout_width="60dp" android:layout_height="60dp"
-                android:importantForAccessibility="no" android:src="@drawable/ic_computer" />
-            <include layout="@layout/foghub_pc_heading" />
-            <TextView android:id="@+id/foghub_pc_details"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" />
-            <RadioGroup android:id="@+id/foghub_bonus_choices"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:orientation="vertical" android:visibility="gone">
+            android:paddingTop="16dp" android:paddingBottom="4dp">
+            <include android:id="@+id/foghub_quote_heading" layout="@layout/foghub_rental_heading" />
+            <include android:id="@+id/foghub_quote_warning" layout="@layout/foghub_rental_notice"
+                android:visibility="gone" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:gravity="center_vertical" android:baselineAligned="false"
+                android:paddingStart="14dp" android:paddingEnd="4dp" android:background="@drawable/foghub_profile_group">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:importantForAccessibility="no" android:src="@drawable/ic_foghub_wallet" />
+                <TextView android:id="@+id/foghub_quote_balance" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:layout_marginStart="12dp" android:paddingTop="8dp" android:paddingBottom="8dp"
+                    android:textColor="@android:color/white" android:textSize="16sp" android:fontFamily="sans-serif-medium" />
+                <Button android:id="@+id/foghub_quote_top_up" style="@style/FogHubProfileAction"
+                    android:layout_width="wrap_content" android:maxWidth="132dp" android:minHeight="48dp" android:gravity="center"
+                    android:textColor="@color/foghub_wallet_mint" android:text="@string/foghub_top_up_title" />
+            </LinearLayout>
+            <include android:id="@+id/foghub_quote_rows" layout="@layout/foghub_rental_group" />
+            <TextView android:id="@+id/foghub_saved_pairing" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:background="@drawable/foghub_profile_group" android:padding="14dp"
+                android:minHeight="52dp" android:gravity="center_vertical" android:drawableStart="@drawable/ic_foghub_link"
+                android:drawablePadding="12dp" android:textColor="@android:color/white" android:textSize="16sp"
+                android:text="@string/foghub_saved_pairing" android:visibility="gone" />
+            <RadioGroup android:id="@+id/foghub_bonus_choices" style="@style/FogHubProfileGroup"
+                android:layout_marginTop="12dp" android:paddingStart="10dp" android:paddingEnd="10dp" android:visibility="gone">
                 <RadioButton android:id="@+id/foghub_bonus_earn"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:minHeight="48dp" android:text="@string/foghub_earn_minutes" />
                 <RadioButton android:id="@+id/foghub_bonus_spend"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:minHeight="48dp" />
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" />
             </RadioGroup>
-            <LinearLayout android:id="@+id/foghub_quote_rows"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                android:showDividers="beginning|middle|end" android:divider="?android:attr/listDivider"
-                android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>
     <TextView android:id="@+id/foghub_rental_terms"
         android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
-        android:paddingTop="4dp" android:textAppearance="?android:attr/textAppearanceSmall"
-        android:visibility="gone" />
-    <LinearLayout
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="4dp" android:layout_marginBottom="6dp" android:orientation="horizontal"
-        android:baselineAligned="false">
-        <Button android:id="@+id/foghub_pair_again" style="?android:attr/borderlessButtonStyle"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:minWidth="0dp" android:minHeight="52dp" android:textAllCaps="false"
-            android:visibility="gone" android:text="@string/foghub_pair_again" />
-        <Button android:id="@+id/foghub_connect_button"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:foreground="@drawable/foghub_button_focus_ring"
-            android:minWidth="0dp" android:minHeight="52dp" android:text="@string/foghub_connect" />
-    </LinearLayout>
+        android:paddingTop="4dp" android:textColor="@color/foghub_wallet_secondary"
+        android:textAppearance="?android:attr/textAppearanceSmall" android:visibility="gone" />
+    <Button android:id="@+id/foghub_connect_button" style="@style/FogHubWalletPrimary"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+        android:layout_marginTop="8dp" android:layout_marginBottom="6dp" android:text="@string/foghub_connect" />
+    <Button android:id="@+id/foghub_pair_again" style="@style/FogHubProfileAction"
+        android:gravity="center" android:minHeight="48dp" android:layout_marginBottom="4dp"
+        android:textColor="@color/foghub_wallet_secondary" android:text="@string/foghub_pair_again" android:visibility="gone" />
 </LinearLayout>

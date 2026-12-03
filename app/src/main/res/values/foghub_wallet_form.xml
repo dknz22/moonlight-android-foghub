@@ -1,0 +1,9 @@
+<resources>
+    <string name="foghub_wallet_credit">Amount to be credited</string>
+    <string name="foghub_wallet_optional">Optional</string>
+    <string name="foghub_wallet_email_hint" translatable="false">player@example.com</string>
+    <string name="foghub_wallet_email_domain">Complete the address after @ or clear the field.</string>
+    <string name="foghub_wallet_email_invalid">Enter a valid email address or clear the field.</string>
+    <string name="foghub_wallet_plans_failed">Couldn’t load top-up plans</string>
+    <string name="foghub_wallet_pay_failed">Couldn’t create the invoice</string>
+</resources>

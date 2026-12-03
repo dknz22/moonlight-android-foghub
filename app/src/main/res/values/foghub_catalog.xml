@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <item type="id" name="foghub_account_container" />
     <item type="id" name="foghub_open_filters" />
+    <string name="foghub_controller_input">Controller input</string>
+    <string name="foghub_input_shift">Change case</string>
+    <string name="foghub_input_space">Space</string>
+    <string name="foghub_input_erase">Delete preceding character</string>
     <string name="foghub_games">Games</string>
     <string name="foghub_pcs">Computers</string>
     <string name="foghub_game_detail">Game details</string>
@@ -24,13 +29,14 @@
     <string name="foghub_catalog_pc_favorite_actions">Manage favorites for %1$s</string>
     <string name="foghub_all_regions">All regions</string>
     <string name="foghub_region_number">Region %1$d</string>
-    <string name="foghub_filter_selected" translatable="false">✓ %1$s</string>
     <string name="foghub_catalog_pc_filters">Computer filters</string>
+    <string name="foghub_catalog_selected_region">Region · %1$s</string>
     <string name="foghub_catalog_region">Region</string>
     <string name="foghub_catalog_max_ping">Maximum FogHub ping, ms</string>
     <string name="foghub_catalog_max_price">Maximum hourly price, ₽</string>
     <string name="foghub_catalog_min_rating">Minimum PC rating</string>
     <string name="foghub_catalog_order">Sort by</string>
+    <string name="foghub_catalog_quick_values">Suggested values · %1$s</string>
     <string name="foghub_catalog_unlimited">Any</string>
     <string name="foghub_filter_reset">Reset</string>
     <string name="foghub_filter_apply">Apply</string>
@@ -79,9 +85,9 @@
         <item name="android:layout_marginTop">8dp</item>
         <item name="android:maxWidth">0dp</item>
         <item name="android:iconifiedByDefault">false</item>
-        <item name="android:background">@drawable/foghub_art_background</item>
+        <item name="android:background">@drawable/foghub_profile_group</item>
         <item name="android:queryBackground">@null</item>
-        <item name="android:imeOptions">actionSearch</item>
+        <item name="android:imeOptions">actionSearch|flagNoFullscreen</item>
     </style>
 
     <style name="FogHubGenre" parent="@android:style/Widget.Material.CompoundButton.RadioButton">
@@ -95,9 +101,31 @@
         <item name="android:gravity">center</item>
         <item name="android:button">@null</item>
         <item name="android:background">@drawable/foghub_genre_choice</item>
+        <item name="android:textColor">@color/foghub_catalog_choice_text</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textSize">14sp</item>
     </style>
 
+    <style name="FogHubCatalogSegment" parent="FogHubGenre">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">0dp</item>
+        <item name="android:background">@drawable/foghub_catalog_choice</item>
+    </style>
+    <style name="FogHubCatalogSecondary" parent="@android:style/Widget.Material.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/foghub_wallet_outline</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+    </style>
+    <style name="FogHubCatalogDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/foghub_wallet_mint</item>
+        <item name="android:colorBackground">@color/foghub_wallet_surface</item>
+        <item name="android:windowBackground">@drawable/foghub_profile_group</item>
+    </style>
     <style name="FogHubGameTitle" parent="@android:style/TextAppearance.Material.Medium">
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">17sp</item>

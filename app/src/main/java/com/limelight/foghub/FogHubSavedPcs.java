@@ -290,7 +290,7 @@ public final class FogHubSavedPcs {
                 host.manualAddress = FogHubConnection.parseAddress(record.getString("address"));
                 previous = record.has("previousUuid") ? identity(record.getString("previousUuid"), record.getString("previousCert")) : null;
                 legacy = record.getBoolean("legacy");
-                ping = record.getInt("ping");
+                ping = FogHubDisplay.pingMillis(record.getInt("ping"));
                 receivedAt = record.getLong("receivedAt");
             } catch (JSONException | CertificateException e) {
                 throw new IOException("Invalid pending FogHub pairing", e);
@@ -452,7 +452,7 @@ public final class FogHubSavedPcs {
         private Reading(int pcId, String certPin, int millis, long receivedAt, boolean owned) {
             this.pcId = pcId;
             this.certPin = certPin;
-            this.millis = millis;
+            this.millis = FogHubDisplay.pingMillis(millis);
             this.receivedAt = receivedAt;
             this.owned = owned;
         }

@@ -9,25 +9,17 @@
             android:layout_height="wrap_content" android:focusable="false">
           <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <LinearLayout android:id="@+id/foghub_library_pc" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="58dp" android:gravity="center_vertical"
-                android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="6dp"
-                android:paddingBottom="6dp" android:visibility="gone">
-                <ImageView android:layout_width="28dp" android:layout_height="28dp" android:alpha="0.75"
-                    android:src="@drawable/ic_computer" android:importantForAccessibility="no" />
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
-                    <TextView android:id="@+id/foghub_library_state" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:textSize="15sp"
-                        android:textColor="?android:attr/textColorSecondary" />
-                    <TextView android:id="@+id/foghub_library_gpu" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:textSize="14sp"
-                        android:textColor="?android:attr/textColorSecondary" />
-                </LinearLayout>
-                <TextView android:id="@+id/foghub_library_rate" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:layout_gravity="top" android:layout_marginStart="8dp"
-                    android:textAppearance="?android:attr/textAppearanceMedium" />
+                android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
+                android:layout_marginTop="6dp" android:background="@drawable/foghub_wallet_hero"
+                android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="10dp" android:paddingBottom="10dp"
+                android:orientation="vertical" android:visibility="gone">
+                <TextView android:id="@+id/foghub_library_state" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textSize="15sp" android:textColor="@android:color/white" />
+                <TextView android:id="@+id/foghub_library_gpu" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:textSize="15sp" android:textColor="@android:color/white" />
+                <TextView android:id="@+id/foghub_library_rate" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:textStyle="bold" android:textSize="26sp" android:textColor="@android:color/white" />
             </LinearLayout>
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?android:attr/listDivider" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp"
                 android:paddingTop="8dp" android:paddingBottom="8dp">
@@ -41,7 +33,7 @@
             <SearchView android:id="@id/foghub_library_search" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
                 android:layout_marginBottom="6dp" android:maxWidth="0dp" android:iconifiedByDefault="false"
-                android:background="@drawable/foghub_art_background" android:queryBackground="@null"
+                android:background="@drawable/foghub_profile_group" android:queryBackground="@null"
                 android:queryHint="@string/foghub_library_find" android:imeOptions="actionSearch|flagNoFullscreen" />
           </LinearLayout>
         </ScrollView>
@@ -60,13 +52,22 @@
                     android:text="@string/foghub_retry" android:textAllCaps="false" android:visibility="gone" />
             </LinearLayout>
             <ListView android:id="@+id/foghub_library_list" android:layout_width="match_parent"
-                android:layout_height="match_parent" android:saveEnabled="false"
+                android:layout_height="wrap_content" android:saveEnabled="false" android:background="@drawable/foghub_profile_group"
+                android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:divider="@drawable/foghub_form_divider"
+                android:dividerHeight="1dp" android:layout_marginBottom="4dp"
                 android:longClickable="false" android:listSelector="@drawable/foghub_navigation_item"
                 android:nextFocusLeft="@id/foghub_library_search" android:nextFocusUp="@id/foghub_library_search"
                 android:nextFocusRight="@id/foghub_library_rent" android:nextFocusDown="@id/foghub_library_rent" />
         </LinearLayout>
     </LinearLayout>
-    <Button android:id="@id/foghub_library_rent" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:layout_marginBottom="4dp"
-        android:minHeight="52dp" android:nextFocusLeft="@id/foghub_library_search" android:nextFocusUp="@id/foghub_library_list" />
+    <LinearLayout android:id="@+id/foghub_library_footer" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="4dp" android:paddingBottom="6dp"
+        android:baselineAligned="false" android:orientation="vertical">
+        <Button android:id="@+id/foghub_library_schedule" style="@style/FogHubCatalogSecondary"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minWidth="0dp"
+            android:drawableStart="@drawable/ic_foghub_calendar" android:visibility="gone" android:text="@string/foghub_schedule"
+            android:nextFocusDown="@id/foghub_library_rent" android:nextFocusUp="@id/foghub_library_list" />
+        <Button android:id="@id/foghub_library_rent" style="@style/FogHubWalletPrimary"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" />
+    </LinearLayout>
 </LinearLayout>

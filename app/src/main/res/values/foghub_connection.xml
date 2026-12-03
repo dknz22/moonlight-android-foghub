@@ -16,7 +16,6 @@
     <string name="foghub_launcher">Launcher</string>
     <string name="foghub_value_unknown" translatable="false">—</string>
     <string name="foghub_quote_price">Price</string>
-    <string name="foghub_quote_balance">Balance</string>
     <string name="foghub_quote_bonus">Bonus minutes</string>
     <string name="foghub_earn_minutes">Earn minutes</string>
     <string name="foghub_spend_minutes">Use bonus time · %1$d min</string>
@@ -45,4 +44,6 @@
     <string name="foghub_active_connecting">Your rental is active. Connecting Moonlight…</string>
     <string name="foghub_checking_rental">Checking whether FogHub started your rental…</string>
     <string name="foghub_sync_closed">FogHub is updating the list after the rental ended.</string>
+    <string name="foghub_saved_pairing">Saved pairing</string>
+    <string name="foghub_pc_already_busy">The computer is already busy.</string>
 </resources>
