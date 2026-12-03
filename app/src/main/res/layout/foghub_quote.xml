@@ -41,6 +41,7 @@
             android:visibility="gone" android:text="@string/foghub_pair_again" />
         <Button android:id="@+id/foghub_connect_button"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:foreground="@drawable/foghub_button_focus_ring"
             android:minWidth="0dp" android:minHeight="52dp" android:text="@string/foghub_connect" />
     </LinearLayout>
 </LinearLayout>
