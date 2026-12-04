@@ -973,7 +973,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         if (!visible || isFinishing()) return;
         cancelRecheck();
         Intent apps = new Intent(this, AppView.class).putExtra(AppView.NAME_EXTRA, host.name)
-                .putExtra(AppView.UUID_EXTRA, host.uuid);
+                .putExtra(AppView.UUID_EXTRA, host.uuid).putExtra(AppView.FOGHUB_HOST_EXTRA, true);
         if (fromHistory()) {
             startActivity(apps);
             finish();

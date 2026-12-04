@@ -47,7 +47,7 @@ final class FogHubCatalogPages {
 
     static Query computers(FogHubApi.Endpoint endpoint, int gameId, int region, int page) {
         Query query = new Query(endpoint, page);
-        query.parameters.put("fields", "id,name,status,status_text,price,region,region_name,gpu,ping,rating_total");
+        query.parameters.put("fields", "id,name,status,status_text,price,region,region_name,gpu,cpu,ping,rating_total");
         if (gameId > 0) query.parameters.put("gameId", String.valueOf(gameId));
         if (region > 0) query.parameters.put("region", String.valueOf(region));
         return query;

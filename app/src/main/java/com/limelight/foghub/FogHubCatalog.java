@@ -1071,13 +1071,14 @@ final class FogHubCatalog {
 
     private static final class RowViews {
         final ImageView art, pcIcon;
-        final TextView name, details, metrics, rate, gpu;
+        final TextView name, details, metrics, rate, gpu, cpu;
         final View open;
         final ImageButton more;
 
         RowViews(View view) {
             pcIcon = view.findViewById(R.id.foghub_row_pc_icon);
             gpu = view.findViewById(R.id.foghub_row_gpu);
+            cpu = view.findViewById(R.id.foghub_row_cpu);
             art = view.findViewById(R.id.foghub_art);
             name = view.findViewById(R.id.foghub_row_name);
             details = view.findViewById(R.id.foghub_row_details);
@@ -1138,6 +1139,7 @@ final class FogHubCatalog {
                 String location = FogHubDisplay.details(status, text(item, "region_name"));
                 setOptional(row.details, status.isEmpty() ? location : FogHubDisplay.withPcStatusDot(host, item, location));
                 setOptional(row.gpu, text(item, "gpu"));
+                setOptional(row.cpu, text(item, "cpu"));
                 String ping = FogHubDisplay.ping(host, item);
                 String rating = FogHubDisplay.rating(host, item, "rating_total");
                 String missing = host.getString(R.string.foghub_value_unknown);

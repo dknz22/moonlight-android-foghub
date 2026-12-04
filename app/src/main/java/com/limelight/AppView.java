@@ -7,6 +7,7 @@ import java.util.List;
 
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
+import com.limelight.foghub.FogHubSavedPcs;
 import com.limelight.grid.AppGridAdapter;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
@@ -62,6 +63,7 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
     private boolean suspendGridUpdates;
     private boolean inForeground;
     private boolean showHiddenApps;
+    private boolean fogHubHost;
     private HashSet<Integer> hiddenAppIds = new HashSet<>();
 
     private final static int START_OR_RESUME_ID = 1;
@@ -77,6 +79,7 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
     public final static String UUID_EXTRA = "UUID";
     public final static String NEW_PAIR_EXTRA = "NewPair";
     public final static String SHOW_HIDDEN_APPS_EXTRA = "ShowHiddenApps";
+    public final static String FOGHUB_HOST_EXTRA = "FogHubHost";
 
     private ComputerManagerService.ComputerManagerBinder managerBinder;
     private final ServiceConnection serviceConnection = new ServiceConnection() {
@@ -97,6 +100,8 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
                         finish();
                         return;
                     }
+                    fogHubHost = getIntent().getBooleanExtra(FOGHUB_HOST_EXTRA, false) ||
+                            FogHubSavedPcs.loadedReading(computer) != null;
 
                     // Add a launcher shortcut for this PC (forced, since this is user interaction)
                     shortcutHelper.createAppViewShortcut(computer, true, getIntent().getBooleanExtra(NEW_PAIR_EXTRA, false));
@@ -544,6 +549,13 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
     }
 
     private void updateUiWithAppList(final List<NvApp> appList) {
+        if (fogHubHost) {
+            appList.removeIf(app -> {
+                // FogHub hosts publish the "Virtual Desktop" cover under the name "Virtual Display".
+                String title = app.getAppName().trim();
+                return "Virtual Display".equalsIgnoreCase(title) || "Virtual Desktop".equalsIgnoreCase(title);
+            });
+        }
         AppView.this.runOnUiThread(new Runnable() {
             @Override
             public void run() {

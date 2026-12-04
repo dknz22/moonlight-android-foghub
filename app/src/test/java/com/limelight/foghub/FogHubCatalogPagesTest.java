@@ -4,6 +4,7 @@ import org.json.JSONObject;
 import org.json.JSONArray;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.Map;
 
 import static org.junit.Assert.*;
@@ -100,6 +101,7 @@ public class FogHubCatalogPagesTest {
         assertEquals("317", filtered.parameters.get("gameId"));
         assertEquals("77", filtered.parameters.get("region"));
         assertEquals("3", filtered.parameters.get("page"));
+        assertTrue(Arrays.asList(filtered.parameters.get("fields").split(",")).contains("cpu"));
         FogHubCatalogPages.Query direct = FogHubCatalogPages.computers(FogHubApi.Endpoint.PCS, 0, 0, 1);
         assertFalse(direct.parameters.containsKey("gameId"));
         assertFalse(direct.parameters.containsKey("region"));
