@@ -42,7 +42,3 @@ app/.externalNativeBuild/
 
 # NDK stuff
 .cxx/
-
-# Local agent instructions and project handoff
-/AGENTS.md
-/FOGHUB_HANDOFF.md
