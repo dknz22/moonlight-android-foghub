@@ -226,10 +226,21 @@ public class FogHubApiTest {
     }
 
     @Test
-    public void publicCatalogRequestsAndRentalRequestsKeepSeparateCredentials() {
-        assertRequest(GAMES, "GET", "game", null);
-        assertRequest(GAME_SEARCH, "GET", "game/search", null);
-        assertRequest(GAME, "GET", "game/view", null);
+    public void gameCatalogSupportsBothGuestAndSignedInReads() {
+        Map<FogHubApi.Endpoint, String> routes = Map.of(GAMES, "game", GAME_SEARCH, "game/search", GAME, "game/view");
+        for (FogHubApi.Endpoint endpoint : routes.keySet()) {
+            Request guest = api.call(endpoint, null, null).request();
+            Request account = api.call(endpoint, "player", null).request();
+            assertEquals("https://foghub.ru/gamer/" + routes.get(endpoint), guest.url().toString());
+            assertEquals(guest.url(), account.url());
+            assertNull(guest.header("Authorization"));
+            assertEquals("Bearer player", account.header("Authorization"));
+            assertThrows(IllegalArgumentException.class, () -> api.call(endpoint, "", null));
+        }
+    }
+
+    @Test
+    public void publicPcAndRentalRequestsKeepSeparateCredentials() {
         assertRequest(PCS, "GET", "pc", null);
         assertRequest(PLAY_INFO, "GET", "pc/play", "account");
         assertRequest(PLAY, "POST", "pc/play", "account");

@@ -2,7 +2,7 @@
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="vertical" android:padding="4dp">
     <ImageView android:id="@+id/foghub_art" android:layout_width="match_parent" android:layout_height="104dp"
-        android:background="@drawable/foghub_profile_group" android:scaleType="centerCrop" android:importantForAccessibility="no" />
+        android:background="@drawable/foghub_profile_group" android:scaleType="fitCenter" android:importantForAccessibility="no" />
     <TextView android:id="@+id/foghub_row_name" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="4dp" android:textAppearance="@style/FogHubGameTitle" android:lines="2" android:ellipsize="end" />
     <TextView android:id="@+id/foghub_row_details" android:layout_width="match_parent" android:layout_height="wrap_content"

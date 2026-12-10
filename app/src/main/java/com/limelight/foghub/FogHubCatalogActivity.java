@@ -177,9 +177,8 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         if (account != null) account.setTabVisible(screen == Screen.PROFILE);
         stopObserving = session.observeRevision(() -> {
             if (!sameHistoryOwner()) return;
-            for (CatalogPane pane : panes) {
-                if (pane != null) pane.pages.favoriteAccountChanged();
-            }
+            if (panes[FogHubTabs.GAMES] != null) panes[FogHubTabs.GAMES].pages.gameAccountChanged();
+            if (panes[FogHubTabs.PCS] != null) panes[FogHubTabs.PCS].pages.favoriteAccountChanged();
             if (selectionOwner != null && !TextUtils.equals(selectionOwner, session.revision())
                     && screen.needsNewQuoteOnAccountChange()) {
                 cancelRead();
@@ -248,7 +247,9 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
             }
         } else {
             catalogTab = state.getInt("catalogTab") == FogHubTabs.PCS ? FogHubTabs.PCS : FogHubTabs.GAMES;
-            restorePane(FogHubTabs.GAMES, state.getBundle("gamesTab"));
+            if (!state.containsKey("gamesOwner") || TextUtils.equals(state.getString("gamesOwner"), session.revision())) {
+                restorePane(FogHubTabs.GAMES, state.getBundle("gamesTab"));
+            }
             restorePane(FogHubTabs.PCS, state.getBundle("pcsTab"));
         }
     }
@@ -363,7 +364,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
     }
 
     private Consumer<Runnable> catalogResult(int request, Endpoint scope) {
-        if (!scope.authenticated) return action -> deliver(request, action);
+        if (!scope.acceptsBearer()) return action -> deliver(request, action);
         String owner = session.revision();
         return action -> deliver(request, () -> {
             if (TextUtils.equals(owner, session.revision())) action.run();
@@ -381,7 +382,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         worker.execute(() -> {
             Call call = null;
             try {
-                String token = endpoint.authenticated ? session.read() : null;
+                String token = endpoint.acceptsBearer() ? session.read() : null;
                 if (endpoint.authenticated && token == null) {
                     finish.accept(login);
                     return;
@@ -1241,6 +1242,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         super.onSaveInstanceState(out);
         if (!fromHistory()) {
             out.putInt("catalogTab", catalogTab);
+            out.putString("gamesOwner", session.revision());
             for (int tab = 0; tab < panes.length; tab++) {
                 if (panes[tab] != null && panes[tab].initialized) {
                     Bundle saved = new Bundle();

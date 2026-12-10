@@ -122,6 +122,19 @@ final class FogHubCatalog {
         refreshFavorites(null, false);
     }
 
+    void gameAccountChanged() {
+        boolean showing = !suspended;
+        close();
+        gameRows = new FogHubCatalogPages();
+        gameGridState = null;
+        clearGame();
+        library = null;
+        regionOpen = false;
+        changePcGame(0);
+        page = Page.GAMES;
+        if (showing) showPage();
+    }
+
     void refreshFavorites() {
         if (regions.endpoint != Endpoint.FAVORITE_PCS) return;
         if (pcRows.firstPage == 0 || favoriteLogin != null) refreshFavorites(null, true);

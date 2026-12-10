@@ -103,6 +103,10 @@ public final class FogHubApi {
             this.authenticated = authenticated;
         }
 
+        boolean acceptsBearer() {
+            return authenticated || this == GAMES || this == GAME_SEARCH || this == GAME;
+        }
+
         private boolean accepts(JSONObject data) {
             Object result = data.opt("result");
             if (switch (this) {
@@ -299,7 +303,7 @@ public final class FogHubApi {
     }
 
     public Call call(Endpoint endpoint, String bearer, JSONObject body, Map<String, String> query) {
-        if (endpoint.authenticated ? !validToken(bearer) : bearer != null) {
+        if (bearer == null ? endpoint.authenticated : !endpoint.acceptsBearer() || !validToken(bearer)) {
             throw new IllegalArgumentException("Unexpected or missing FogHub authorization");
         }
         boolean read = "GET".equals(endpoint.method);
@@ -318,7 +322,7 @@ public final class FogHubApi {
                 .tag(Endpoint.class, endpoint)
                 .header("Accept", JSON.toString())
                 .method(endpoint.method, read ? null : new OneShotBody(body));
-        if (endpoint.authenticated) {
+        if (bearer != null) {
             request.header("Authorization", "Bearer " + bearer);
         }
         return client.newCall(request.build());

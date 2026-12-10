@@ -4,7 +4,7 @@
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical">
-            <ImageView android:id="@+id/foghub_art" android:layout_width="match_parent" android:layout_height="208dp" android:scaleType="centerCrop"
+            <ImageView android:id="@+id/foghub_art" android:layout_width="match_parent" android:layout_height="208dp" android:scaleType="fitCenter"
                 android:background="@drawable/foghub_art_background" android:importantForAccessibility="no" />
             <include layout="@layout/foghub_catalog_game_text" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_margin="16dp" />
