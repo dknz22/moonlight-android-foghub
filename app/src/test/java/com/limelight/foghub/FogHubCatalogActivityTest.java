@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 public class FogHubCatalogActivityTest {
     @Test public void accountChangeWaitsForSignInResultAndReloadsRentalScreens() {
         assertFalse(Screen.SIGN_IN.needsNewQuoteOnAccountChange());
+        assertFalse(Screen.HOME.needsNewQuoteOnAccountChange());
         assertFalse(Screen.BROWSE.needsNewQuoteOnAccountChange());
         assertFalse(Screen.PROFILE.needsNewQuoteOnAccountChange());
         assertTrue(Screen.QUOTE.needsNewQuoteOnAccountChange());

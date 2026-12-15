@@ -55,12 +55,12 @@ import static com.limelight.foghub.FogHubRentalViews.row;
 
 import okhttp3.Call;
 
-public final class FogHubCatalogActivity extends FogHubInputActivity implements FogHubAccountFragment.Host {
+public class FogHubCatalogActivity extends FogHubInputActivity implements FogHubAccountFragment.Host {
     enum Screen {
-        BROWSE, PROFILE, SIGN_IN, QUOTE, CONNECTING, UNCERTAIN, ACTIVE, APPS;
+        HOME, BROWSE, PROFILE, SIGN_IN, QUOTE, CONNECTING, UNCERTAIN, ACTIVE, APPS;
 
         boolean needsNewQuoteOnAccountChange() {
-            return this != BROWSE && this != PROFILE && this != SIGN_IN;
+            return this != HOME && this != BROWSE && this != PROFILE && this != SIGN_IN;
         }
     }
     private static final int ACCOUNT = 1;
@@ -77,6 +77,21 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
     private final FogHubArtwork artwork = new FogHubArtwork();
     private final CatalogPane[] panes = new CatalogPane[2];
     private int catalogTab;
+    private boolean visitedCatalog;
+    private FrameLayout homeContainer;
+    private android.widget.Toolbar catalogBar;
+
+    // PcView hosts all four tabs. Standalone launches only host the catalog.
+    protected boolean hasHome() { return false; }
+    protected final boolean showingHome() { return screen == Screen.HOME; }
+    protected void homeVisibilityChanged(boolean shown) {}
+
+    protected final void setHomeContent(View view) {
+        homeContainer.removeAllViews();
+        homeContainer.addView(view, -1, -1);
+    }
+
+    final FogHubTabs navigation() { return tabs; }
 
     private final class CatalogPane {
         final LinearLayout body = new LinearLayout(FogHubCatalogActivity.this);
@@ -128,12 +143,17 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
                 .putExtra("active", active).putExtra("owner", owner);
     }
 
-    private boolean fromHistory() {
-        return getIntent().getLongExtra("session", 0) > 0;
+    static Intent forSavedPc(Context context, int pcId, String owner) {
+        return new Intent(context, FogHubCatalogActivity.class).putExtra("pc", pcId)
+                .putExtra("savedPc", true).putExtra("owner", owner);
     }
 
-    private boolean sameHistoryOwner() {
-        if (!fromHistory()) return true;
+    private boolean fromPcShortcut() {
+        return !hasHome() && (getIntent().getLongExtra("session", 0) > 0 || getIntent().getBooleanExtra("savedPc", false));
+    }
+
+    private boolean sameShortcutOwner() {
+        if (!fromPcShortcut()) return true;
         String owner = getIntent().getStringExtra("owner");
         if (owner != null && owner.equals(session.revision())) return true;
         cancelRead();
@@ -152,31 +172,44 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::navigateBack);
         }
         LinearLayout root = new LinearLayout(this);
-        root.setFitsSystemWindows(true);
+        root.setFitsSystemWindows(!hasHome());
         root.setOrientation(LinearLayout.VERTICAL);
         tabs = new FogHubTabs(this, this::selectTab);
-        tabs.getChildAt(FogHubTabs.GAMES).setNextFocusDownId(android.R.id.list);
-        tabs.getChildAt(FogHubTabs.PCS).setNextFocusDownId(android.R.id.list);
-        root.addView(tabs, -1, -2);
         tabBody = new FrameLayout(this);
+        if (hasHome()) {
+            catalogBar = new android.widget.Toolbar(this);
+            root.addView(catalogBar, -1, -2);
+            setActionBar(catalogBar);
+            getActionBar().setDisplayHomeAsUpEnabled(true);
+            homeContainer = new FrameLayout(this);
+            tabBody.addView(homeContainer, -1, -1);
+            UiHelper.applyStatusBarPadding(root);
+        }
         root.addView(tabBody, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(tabs, -1, -2);
         accountContainer = new FrameLayout(this);
         accountContainer.setId(R.id.foghub_account_container);
         accountContainer.setVisibility(View.GONE);
         tabBody.addView(accountContainer, -1, -1);
         setContentView(root);
         session = new FogHubSession(this);
-        int initialTab = getIntent().getIntExtra(FogHubActivity.SELECTED_TAB, FogHubTabs.GAMES);
+        int initialTab = hasHome() ? FogHubTabs.HOME : getIntent().getIntExtra(FogHubActivity.SELECTED_TAB, FogHubTabs.GAMES);
         catalogTab = initialTab == FogHubTabs.PCS ? FogHubTabs.PCS : FogHubTabs.GAMES;
         if (saved != null) {
             screen = Screen.valueOf(saved.getString("screen", Screen.BROWSE.name()));
+            visitedCatalog = saved.getBoolean("visitedCatalog");
             restorePanes(saved);
         }
-        attachCatalog(catalogTab);
+        if (hasHome()) {
+            if (saved == null) screen = Screen.HOME;
+            homeContainer.setVisibility(showingHome() ? View.VISIBLE : View.GONE);
+            catalogBar.setVisibility(showingHome() ? View.GONE : View.VISIBLE);
+        }
+        if (!showingHome()) attachCatalog(catalogTab);
         account = (FogHubAccountFragment) getFragmentManager().findFragmentById(R.id.foghub_account_container);
         if (account != null) account.setTabVisible(screen == Screen.PROFILE);
         stopObserving = session.observeRevision(() -> {
-            if (!sameHistoryOwner()) return;
+            if (!sameShortcutOwner()) return;
             if (panes[FogHubTabs.GAMES] != null) panes[FogHubTabs.GAMES].pages.gameAccountChanged();
             if (panes[FogHubTabs.PCS] != null) panes[FogHubTabs.PCS].pages.favoriteAccountChanged();
             if (selectionOwner != null && !TextUtils.equals(selectionOwner, session.revision())
@@ -188,9 +221,13 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
                 if (visible) loadQuote();
             }
         });
-        if (!sameHistoryOwner()) return;
+        if (showingHome()) {
+            tabs.select(FogHubTabs.HOME);
+            return;
+        }
+        if (!sameShortcutOwner()) return;
         if (saved == null) {
-            if (fromHistory()) {
+            if (fromPcShortcut()) {
                 pcId = getIntent().getIntExtra("pc", 0);
                 gameId = getIntent().getIntExtra("game", 0);
                 activeSessionId = getIntent().getBooleanExtra("active", false) ? getIntent().getLongExtra("session", 0) : 0;
@@ -213,7 +250,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         missingPairing = saved.getBoolean("missingPairing");
         pairRecognized = saved.getBoolean("pairRecognized");
         signInForStatus = saved.getBoolean("signInForStatus");
-        if (!fromHistory() && !TextUtils.equals(selectionOwner, session.revision())) {
+        if (!fromPcShortcut() && !TextUtils.equals(selectionOwner, session.revision())) {
             clearSelection();
             if (screen.needsNewQuoteOnAccountChange()) screen = Screen.QUOTE;
         }
@@ -272,7 +309,45 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         if (refresh.getParent() == null) tabBody.addView(refresh, -1, -1);
     }
 
-    private void selectTab(int tab) {
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        return tabs != null && tabs.handleShoulder(event) || super.dispatchKeyEvent(event);
+    }
+
+    private void returnHome() {
+        if (!hasHome()) {
+            finish();
+            return;
+        }
+        if (screen == Screen.BROWSE) catalog.suspendTab();
+        if (account != null) account.setTabVisible(false);
+        accountContainer.setVisibility(View.GONE);
+        if (refresh != null) tabBody.removeView(refresh);
+        screen = Screen.HOME;
+        visitedCatalog = false;
+        catalogBar.setVisibility(View.GONE);
+        homeContainer.setVisibility(View.VISIBLE);
+        tabs.select(FogHubTabs.HOME);
+        if (!tabs.isInTouchMode()) tabs.item(FogHubTabs.HOME).requestFocus();
+        invalidateOptionsMenu();
+        homeVisibilityChanged(true);
+    }
+
+    final void selectTab(int tab) {
+        if (showingHome()) {
+            if (tab == FogHubTabs.HOME) return;
+            homeVisibilityChanged(false);
+            homeContainer.setVisibility(View.GONE);
+            catalogBar.setVisibility(View.VISIBLE);
+            if (tab == FogHubTabs.PROFILE) {
+                if (refresh == null) attachCatalog(catalogTab);
+                showProfile();
+            } else showCatalog(tab);
+            return;
+        }
+        if (tab == FogHubTabs.HOME) {
+            returnHome();
+            return;
+        }
         if (screen != Screen.BROWSE && screen != Screen.PROFILE) return;
         if (tab == (screen == Screen.PROFILE ? FogHubTabs.PROFILE : catalogTab)) return;
         if (screen == Screen.BROWSE) catalog.suspendTab();
@@ -281,6 +356,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
     }
 
     private void showCatalog(int tab) {
+        visitedCatalog = true;
         screen = Screen.BROWSE;
         if (accountContainer.getVisibility() == View.VISIBLE) {
             if (account != null) account.setTabVisible(false);
@@ -290,7 +366,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         setTitle(R.string.foghub_name);
         tabs.setVisibility(View.VISIBLE);
         tabs.select(tab);
-        if (!tabs.isInTouchMode()) tabs.getChildAt(tab).requestFocus();
+        if (!tabs.isInTouchMode()) tabs.item(tab).requestFocus();
         panes[tab].initialized = true;
         catalog.resumeTab();
         invalidateOptionsMenu();
@@ -300,7 +376,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         screen = Screen.PROFILE;
         tabBody.removeView(refresh);
         tabs.select(FogHubTabs.PROFILE);
-        if (!tabs.isInTouchMode()) tabs.getChildAt(FogHubTabs.PROFILE).requestFocus();
+        if (!tabs.isInTouchMode()) tabs.item(FogHubTabs.PROFILE).requestFocus();
         accountContainer.setVisibility(View.VISIBLE);
         if (account == null) {
             account = new FogHubAccountFragment();
@@ -315,7 +391,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         setTitle(root ? R.string.foghub_name : title);
         boolean returningToTabs = root && tabs.getVisibility() != View.VISIBLE;
         tabs.setVisibility(root ? View.VISIBLE : View.GONE);
-        if (returningToTabs && !tabs.isInTouchMode()) tabs.getChildAt(FogHubTabs.PROFILE).requestFocus();
+        if (returningToTabs && !tabs.isInTouchMode()) tabs.item(FogHubTabs.PROFILE).requestFocus();
         invalidateOptionsMenu();
     }
 
@@ -325,6 +401,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
 
     private void invalidatePc(int pc) {
         if (pc <= 0) return;
+        FogHubBalancePreview.shared.clear();
         for (CatalogPane pane : panes) {
             if (pane != null) pane.pages.invalidatePc(pc);
         }
@@ -343,7 +420,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         tabs.select(tab);
         tabs.setVisibility(root ? View.VISIBLE : View.GONE);
         content.removeAllViews();
-        View activeTab = root ? tabs.getChildAt(tab) : null;
+        View activeTab = root ? tabs.item(tab) : null;
         if (activeTab != null && !activeTab.isInTouchMode()) activeTab.requestFocus();
         return activeTab;
     }
@@ -408,7 +485,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
 
     private void deliver(int request, Runnable action) {
         runOnUiThread(() -> {
-            if (request == generation && !isFinishing() && !isDestroyed() && sameHistoryOwner()) action.run();
+            if (request == generation && !isFinishing() && !isDestroyed() && sameShortcutOwner()) action.run();
         });
     }
 
@@ -444,13 +521,13 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
     }
 
     void openFavorite(int pc, String name) {
-        if ((screen == Screen.BROWSE || screen == Screen.QUOTE) && sameHistoryOwner()) {
+        if ((screen == Screen.BROWSE || screen == Screen.QUOTE) && sameShortcutOwner()) {
             startActivityForResult(FogHubFavoriteActivity.forPc(this, pc, name), FAVORITES);
         }
     }
 
     private void loadQuote() {
-        if (!sameHistoryOwner()) return;
+        if (!sameShortcutOwner()) return;
         cancelRecheck();
         if (bound) releaseConnection();
         confirmedNoRental = false;
@@ -539,7 +616,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         }
         if (request == CLOSE_RENTAL) {
             openingClose = false;
-            if (sameHistoryOwner() && TextUtils.equals(selectionOwner, session.revision())) {
+            if (sameShortcutOwner() && TextUtils.equals(selectionOwner, session.revision())) {
                 if (result == RESULT_OK && data != null && activeSessionId > 0 &&
                         data.getLongExtra(FogHubSessionsActivity.CLOSED_SESSION, 0) == activeSessionId) {
                     rentalClosed(activeSessionId);
@@ -553,11 +630,11 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
             return;
         }
         if (request == FAVORITES) {
-            if (result == RESULT_OK && sameHistoryOwner()) refreshFavorites();
+            if (result == RESULT_OK && sameShortcutOwner()) refreshFavorites();
             return;
         }
         if (request != ACCOUNT) return;
-        if (!sameHistoryOwner()) return;
+        if (!sameShortcutOwner()) return;
         if (screen == Screen.SIGN_IN && result == RESULT_OK) {
             boolean same = TextUtils.equals(selectionOwner, session.revision());
             if (!same) clearSelection();
@@ -566,7 +643,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
                 if (screen == Screen.UNCERTAIN) beginRecovery();
                 else loadQuote();
             }
-        } else if (fromHistory()) finish();
+        } else if (fromPcShortcut()) finish();
         else {
             catalog.showCurrent();
         }
@@ -652,7 +729,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
                 startActivity(FogHubBalanceActivity.open(this, true)));
         LinearLayout rows = body.findViewById(R.id.foghub_quote_rows);
         rentalState(rows);
-        if (fromHistory()) {
+        if (fromPcShortcut()) {
             TextView terms = panel.findViewById(R.id.foghub_rental_terms);
             terms.setText(getString(R.string.foghub_new_rental, rate));
             terms.setVisibility(View.VISIBLE);
@@ -792,7 +869,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
 
     private void connect(boolean resume) {
         if (screen != Screen.QUOTE || quote == null || bearer == null || refresh.isRefreshing() ||
-                !sameHistoryOwner() || !TextUtils.equals(selectionOwner, session.revision())) return;
+                !sameShortcutOwner() || !TextUtils.equals(selectionOwner, session.revision())) return;
         cancelRead();
         screen = Screen.CONNECTING;
         resumeRequested = resume;
@@ -918,7 +995,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
                 runOnUiThread(() -> {
                     if (connection != task || isFinishing() || isDestroyed()) return;
                     releaseConnection();
-                    if (!sameHistoryOwner()) return;
+                    if (!sameShortcutOwner()) return;
                     if (outcome == null) {
                         Toast.makeText(getApplicationContext(), R.string.foghub_connected, Toast.LENGTH_SHORT).show();
                         markRentalChanged();
@@ -975,7 +1052,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         cancelRecheck();
         Intent apps = new Intent(this, AppView.class).putExtra(AppView.NAME_EXTRA, host.name)
                 .putExtra(AppView.UUID_EXTRA, host.uuid).putExtra(AppView.FOGHUB_HOST_EXTRA, true);
-        if (fromHistory()) {
+        if (fromPcShortcut()) {
             startActivity(apps);
             finish();
         } else {
@@ -1006,6 +1083,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
     }
 
     private void markRentalChanged() {
+        FogHubBalancePreview.shared.clear();
         rentalMayHaveChanged = true;
         setResult(RESULT_OK, new Intent().putExtra(FogHubActivity.CHANGED_PC, pcId));
     }
@@ -1095,7 +1173,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
     }
 
     private void checkSession() {
-        if (!sameHistoryOwner()) return;
+        if (!sameShortcutOwner()) return;
         cancelRecheck();
         confirmedNoRental = false;
         screen = activeSessionId > 0 ? Screen.ACTIVE : Screen.UNCERTAIN;
@@ -1177,7 +1255,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         cancelRead();
         quote = null;
         bearer = null;
-        if (fromHistory()) finish();
+        if (fromPcShortcut()) finish();
         else {
             invalidatePc(pcId);
             catalog.showCurrent();
@@ -1185,10 +1263,14 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
     }
 
     private void navigateBack() {
+        if (showingHome()) {
+            super.onBackPressed();
+            return;
+        }
         if (screen == Screen.PROFILE) {
             if (account != null && account.handleBack()) return;
-            if (panes[catalogTab].initialized) showCatalog(catalogTab);
-            else finish();
+            if (visitedCatalog) showCatalog(catalogTab);
+            else returnHome();
             return;
         }
         if (screen == Screen.CONNECTING) {
@@ -1212,7 +1294,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
             if (bound) releaseConnection();
             leaveConnectionPage();
         } else if (!catalog.back()) {
-            finish();
+            returnHome();
         }
     }
 
@@ -1221,6 +1303,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
     @Override public boolean onPrepareOptionsMenu(Menu menu) {
         menu.removeItem(R.id.foghub_open_filters);
         menu.removeItem(R.string.foghub_refresh_page);
+        if (showingHome()) return super.onPrepareOptionsMenu(menu);
         if (screen == Screen.PROFILE) {
             if (account != null) account.addRefreshMenu(menu);
         } else {
@@ -1238,19 +1321,22 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
         return super.onOptionsItemSelected(item);
     }
 
-    @Override protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        if (!fromHistory()) {
-            out.putInt("catalogTab", catalogTab);
-            out.putString("gamesOwner", session.revision());
-            for (int tab = 0; tab < panes.length; tab++) {
-                if (panes[tab] != null && panes[tab].initialized) {
-                    Bundle saved = new Bundle();
-                    panes[tab].pages.save(saved);
-                    out.putBundle(tab == FogHubTabs.GAMES ? "gamesTab" : "pcsTab", saved);
-                }
+    private void savePanes(Bundle out) {
+        out.putInt("catalogTab", catalogTab);
+        out.putString("gamesOwner", session.revision());
+        for (int tab = 0; tab < panes.length; tab++) {
+            if (panes[tab] != null && panes[tab].initialized) {
+                Bundle saved = new Bundle();
+                panes[tab].pages.save(saved);
+                out.putBundle(tab == FogHubTabs.GAMES ? "gamesTab" : "pcsTab", saved);
             }
         }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (!fromPcShortcut()) savePanes(out);
+        out.putBoolean("visitedCatalog", visitedCatalog);
         out.putString("screen", screen.name());
         out.putInt("pc", pcId);
         out.putInt("game", gameId);
@@ -1288,7 +1374,7 @@ public final class FogHubCatalogActivity extends FogHubInputActivity implements 
     @Override protected void onStart() {
         super.onStart();
         visible = true;
-        if (!sameHistoryOwner() || !stopped) return;
+        if (!sameShortcutOwner() || !stopped) return;
         stopped = false;
         if (screen == Screen.BROWSE) catalog.resumeTab();
         if (!openingClose && (screen == Screen.QUOTE || screen == Screen.ACTIVE)) loadQuote();

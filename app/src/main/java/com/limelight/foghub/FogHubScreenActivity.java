@@ -169,6 +169,10 @@ abstract class FogHubScreenActivity extends FogHubInputActivity {
         });
     }
 
+    final String screenOwner() {
+        return owner;
+    }
+
     final boolean busy() {
         return busy;
     }

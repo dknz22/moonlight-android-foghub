@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.database.sqlite.SQLiteException;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
-import android.text.format.DateUtils;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
@@ -442,7 +441,7 @@ public final class FogHubSavedPcs {
     }
 
     public static final class Reading {
-        private final int pcId;
+        final int pcId;
         private final String certPin;
         private final boolean owned;
         final int millis;
@@ -468,11 +467,7 @@ public final class FogHubSavedPcs {
 
         public String label(Context context) {
             String value = millis < 0 ? "—" : context.getString(R.string.foghub_ping_ms, millis);
-            String label = context.getString(R.string.foghub_saved_pc_ping, value);
-            if (millis < 0) return label;
-            int flags = DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_NUMERIC_DATE;
-            String when = DateUtils.formatDateTime(context, receivedAt, flags);
-            return label + "\n" + context.getString(R.string.foghub_ping_updated, when);
+            return context.getString(R.string.foghub_saved_pc_ping, value);
         }
     }
 }

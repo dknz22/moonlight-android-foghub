@@ -1,0 +1,14 @@
+<resources>
+    <string name="foghub_home">Home</string>
+    <string name="foghub_my_pcs">My computers</string>
+    <string name="foghub_home_add">Add PC</string>
+    <string name="foghub_home_settings">Settings</string>
+    <string name="foghub_home_gpu">Graphics card</string>
+    <string name="foghub_home_cpu">Processor</string>
+    <string name="foghub_home_games">Installed games</string>
+    <string name="foghub_home_active">Rental active</string>
+    <string name="foghub_home_ended">Rental ended</string>
+    <string name="foghub_home_unknown">Rental status unavailable</string>
+    <string name="foghub_home_check">Check rental</string>
+    <string name="foghub_home_options">PC options</string>
+</resources>

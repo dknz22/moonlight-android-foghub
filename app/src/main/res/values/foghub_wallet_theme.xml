@@ -16,6 +16,11 @@
         <item name="android:actionBarStyle">@style/FogHubWalletActionBar</item>
     </style>
 
+    <style name="FogHubMainTheme" parent="FogHubWalletTheme">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
     <style name="FogHubWalletActionBar" parent="@android:style/Widget.Material.ActionBar.Solid">
         <item name="android:background">@color/foghub_wallet_background</item>
         <item name="android:elevation">0dp</item>

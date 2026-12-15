@@ -1,0 +1,7 @@
+<resources>
+    <integer name="foghub_home_details_weight">3</integer>
+    <dimen name="foghub_home_toolbar_height">52dp</dimen>
+    <dimen name="foghub_home_art_height">82dp</dimen>
+    <dimen name="foghub_home_bar">48dp</dimen>
+    <dimen name="foghub_home_nav_height">52dp</dimen>
+</resources>

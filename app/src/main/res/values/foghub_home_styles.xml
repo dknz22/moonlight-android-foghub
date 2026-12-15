@@ -1,0 +1,33 @@
+<resources>
+    <!-- GenericGridAdapter still looks up this optional view in Moonlight app tiles. -->
+    <item type="id" name="grid_spinner" />
+    <item type="layout" name="pc_grid_item">@layout/foghub_home_card</item>
+    <dimen name="foghub_home_toolbar_height">64dp</dimen>
+    <dimen name="foghub_home_art_height">60dp</dimen>
+    <dimen name="foghub_home_bar">56dp</dimen>
+    <dimen name="foghub_home_nav_height">68dp</dimen>
+    <item type="id" name="foghub_nav_home" />
+    <item type="id" name="foghub_nav_games" />
+    <item type="id" name="foghub_nav_pcs" />
+    <item type="id" name="foghub_nav_profile" />
+
+    <style name="FogHubHomeSpec">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">5dp</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="FogHubHomeLink">
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:background">@drawable/foghub_navigation_item</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/foghub_wallet_mint</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

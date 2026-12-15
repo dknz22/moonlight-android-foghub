@@ -12,8 +12,7 @@ import com.limelight.binding.PlatformBinding;
 import com.limelight.binding.crypto.AndroidCryptoProvider;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
-import com.limelight.foghub.FogHubAboutActivity;
-import com.limelight.foghub.FogHubCatalogActivity;
+import com.limelight.foghub.FogHubHome;
 import com.limelight.foghub.FogHubSavedPcs;
 import com.limelight.grid.PcGridAdapter;
 import com.limelight.grid.assets.DiskAssetLoader;
@@ -25,7 +24,6 @@ import com.limelight.nvstream.http.PairingManager.PairState;
 import com.limelight.nvstream.wol.WakeOnLanSender;
 import com.limelight.preferences.AddComputerManually;
 import com.limelight.preferences.GlPreferences;
-import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.preferences.StreamSettings;
 import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
@@ -35,7 +33,7 @@ import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.UiHelper;
 
-import android.app.Activity;
+import com.limelight.foghub.FogHubCatalogActivity;
 import android.app.ActivityManager;
 import android.app.Service;
 import android.content.ComponentName;
@@ -52,11 +50,9 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ContextMenu.ContextMenuInfo;
-import android.view.View.OnClickListener;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
-import android.widget.ImageButton;
 import android.widget.Toast;
 import android.widget.AdapterView.AdapterContextMenuInfo;
 
@@ -65,11 +61,13 @@ import org.xmlpull.v1.XmlPullParserException;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
-public class PcView extends Activity implements AdapterFragmentCallbacks {
+public class PcView extends FogHubCatalogActivity implements AdapterFragmentCallbacks {
     private PcGridAdapter pcGridAdapter;
+    private FogHubHome home;
     private ShortcutHelper shortcutHelper;
     private ComputerManagerService.ComputerManagerBinder managerBinder;
     private boolean freezeUpdates, runningPolling, inForeground, completeOnCreateCalled;
+    private boolean homeResumed;
     private Set<String> retiredFogHubUuids = Collections.emptySet();
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         public void onServiceConnected(ComponentName className, IBinder binder) {
@@ -111,6 +109,7 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
         // in the main thread.
         if (completeOnCreateCalled) {
             // Reinitialize views just in case orientation changed
+            home.rememberLayout();
             initializeViews();
         }
     }
@@ -127,7 +126,7 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
     private final static int GAMESTREAM_EOL_ID = 11;
 
     private void initializeViews() {
-        setContentView(R.layout.activity_pc_view);
+        setHomeContent(getLayoutInflater().inflate(R.layout.activity_pc_view, null));
 
         UiHelper.notifyNewRootView(this);
 
@@ -139,30 +138,11 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
         // Set default preferences if we've never been run
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
 
-        // Set the correct layout for the PC grid
-        pcGridAdapter.updateLayoutWithPreferences(this, PreferenceConfiguration.readPreferences(this));
-
-        // Setup the list view
-        ImageButton settingsButton = findViewById(R.id.settingsButton);
-        ImageButton addComputerButton = findViewById(R.id.manuallyAddPc);
-        findViewById(R.id.foghubAbout).setOnClickListener(v ->
-                startActivity(new Intent(this, FogHubAboutActivity.class)));
-        findViewById(R.id.foghubAccount).setOnClickListener(v ->
-                startActivity(new Intent(this, FogHubCatalogActivity.class)));
-
-        settingsButton.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(PcView.this, StreamSettings.class));
-            }
-        });
-        addComputerButton.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent i = new Intent(PcView.this, AddComputerManually.class);
-                startActivity(i);
-            }
-        });
+        home.attach();
+        findViewById(R.id.settingsButton).setOnClickListener(v ->
+                startActivity(new Intent(this, StreamSettings.class)));
+        findViewById(R.id.manuallyAddPc).setOnClickListener(v ->
+                startActivity(new Intent(this, AddComputerManually.class)));
         getFragmentManager().beginTransaction()
             .replace(R.id.pcFragmentContainer, new AdapterFragment())
             .commitAllowingStateLoss();
@@ -173,6 +153,7 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        home = new FogHubHome(this, () -> pcGridAdapter.notifyDataSetChanged());
 
         // Assume we're in the foreground when created to avoid a race
         // between binding to CMS and onResume()
@@ -209,7 +190,7 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
                 public void onDrawFrame(GL10 gl10) {
                 }
             });
-            setContentView(surfaceView);
+            setHomeContent(surfaceView);
         }
         else {
             LimeLog.info("Cached GL Renderer: " + glPrefs.glRenderer);
@@ -228,9 +209,17 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
         bindService(new Intent(PcView.this, ComputerManagerService.class), serviceConnection,
                 Service.BIND_AUTO_CREATE);
 
-        pcGridAdapter = new PcGridAdapter(this, PreferenceConfiguration.readPreferences(this));
+        pcGridAdapter = new PcGridAdapter(home);
 
         initializeViews();
+        if (homeResumed && showingHome()) home.resume();
+    }
+
+    @Override protected boolean hasHome() { return true; }
+
+    @Override protected void homeVisibilityChanged(boolean shown) {
+        if (shown && homeResumed) home.resume();
+        else home.pause();
     }
 
     private void startComputerUpdates() {
@@ -280,6 +269,7 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
 
     @Override
     public void onDestroy() {
+        home.destroy();
         super.onDestroy();
 
         if (managerBinder != null) {
@@ -295,6 +285,8 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
         UiHelper.showDecoderCrashDialog(this);
 
         inForeground = true;
+        homeResumed = true;
+        if (completeOnCreateCalled && showingHome()) home.resume();
         startComputerUpdates();
     }
 
@@ -303,6 +295,8 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
         super.onPause();
 
         inForeground = false;
+        homeResumed = false;
+        home.pause();
         stopComputerUpdates(false);
     }
 
@@ -760,19 +754,15 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
     @Override
     public void receiveAbsListView(AbsListView listView) {
         View emptyView = ((View) listView.getParent()).findViewById(R.id.no_pc_found_layout);
-        View cloudButton = emptyView.findViewById(R.id.foghub_choose_cloud_pc);
-        cloudButton.setOnClickListener(v -> startActivity(FogHubCatalogActivity.forComputers(this)));
-        UiHelper.applyStatusBarPadding(emptyView);
         listView.setEmptyView(emptyView);
         listView.setAdapter(pcGridAdapter);
-        if (emptyView.getVisibility() == View.VISIBLE && !emptyView.isInTouchMode()) {
-            cloudButton.requestFocus();
-        }
+        home.attachList(listView, emptyView);
         listView.setOnItemClickListener(new OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> arg0, View arg1, int pos,
                                     long id) {
                 ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(pos);
+                if (home.openPc(computer.details)) return;
                 if (computer.details.state == ComputerDetails.State.UNKNOWN ||
                     computer.details.state == ComputerDetails.State.OFFLINE) {
                     // Open the context menu if a PC is offline or refreshing
@@ -785,7 +775,6 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
                 }
             }
         });
-        UiHelper.applyStatusBarPadding(listView);
         registerForContextMenu(listView);
     }
 

@@ -1,0 +1,15 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/foghub_home_card"
+    android:foreground="@drawable/foghub_home_border">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <include layout="@layout/foghub_home_hero" />
+        <include layout="@layout/foghub_home_details" />
+    </LinearLayout>
+</FrameLayout>

@@ -88,6 +88,8 @@
 
         <activity
             android:name=".PcView"
+            android:theme="@style/FogHubMainTheme"
+            android:windowSoftInputMode="adjustResize|stateAlwaysHidden"
             android:exported="true"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"

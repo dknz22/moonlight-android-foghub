@@ -131,6 +131,7 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         screen = getIntent().getBooleanExtra(TOP_UP, false) ? Screen.PLANS : Screen.BALANCE;
+        if (screen == Screen.PLANS) FogHubBalancePreview.shared.clear();
         if (state != null) {
             screen = Screen.valueOf(state.getString("balanceScreen", screen.name()));
             number = state.getInt("operationPage", 1);
@@ -176,6 +177,10 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
     }
 
     private void loadBalance() {
+        // Only a normal first opening may reuse a recently displayed amount.
+        // Pull-to-refresh, retries and all payment returns always check the server.
+        Long recent = ledgerList == null && notice == 0 && !checkingInvoice
+                ? FogHubBalancePreview.shared.recent(screenOwner()) : null;
         if (ledgerList == null || ledgerList.getVisibility() != View.VISIBLE) {
             walletPage(R.string.foghub_balance_title);
             if (ledgerList == null) createLedger();
@@ -183,10 +188,18 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
         if (notice == 0) clearFeedback();
         else showPaymentNotice();
         if (operationPageCount == null) resetOperations();
+        if (recent != null) {
+            balance = recent;
+            showBalanceHeader();
+            loadOperations(number);
+            return;
+        }
+        FogHubBalancePreview.shared.clear();
         showBalanceHeader();
         readingBalance = true;
         request(Endpoint.ME, null, null, data -> {
-            Object value = data.optJSONObject("user").opt("balance");
+            JSONObject user = data.optJSONObject("user");
+            Object value = user == null ? null : user.opt("balance");
             if (value instanceof Integer || value instanceof Long) {
                 receivedBalance(((Number) value).longValue(), null);
             } else {
@@ -198,6 +211,7 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
 
     private void receivedBalance(Long value, String error) {
         readingBalance = false;
+        if (value != null) FogHubBalancePreview.shared.show(screenOwner(), value);
         balance = value;
         balanceError = error;
         showBalanceHeader();
@@ -229,6 +243,7 @@ public final class FogHubBalanceActivity extends FogHubScreenActivity {
         ledgerHeader = getLayoutInflater().inflate(R.layout.foghub_wallet_ledger_header, ledgerList, false);
         ledgerFooter = getLayoutInflater().inflate(R.layout.foghub_wallet_ledger_footer, ledgerList, false);
         ledgerHeader.findViewById(R.id.foghub_wallet_top_up).setOnClickListener(v -> {
+            FogHubBalancePreview.shared.clear();
             screen = Screen.PLANS;
             notice = 0;
             loadPlans();

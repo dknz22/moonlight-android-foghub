@@ -186,7 +186,7 @@ public final class FogHubAccountFragment extends Fragment {
         }
         if (resumeRead) {
             resumeRead = false;
-            if (!busy && token != null) readCurrent();
+            if (!busy && token != null && !showRecentBalance()) readCurrent();
         }
     }
 
@@ -330,9 +330,19 @@ public final class FogHubAccountFragment extends Fragment {
         return false;
     }
 
+    private boolean showRecentBalance() {
+        if (page != Page.PROFILE || user == null || FogHubBalancePreview.shared.recent(owner) == null) return false;
+        profile();
+        return true;
+    }
+
     private void refresh() {
         request(Endpoint.ME, null, result -> {
             JSONObject current = result.getJSONObject("user");
+            Object amount = current.opt("balance");
+            if (amount instanceof Integer || amount instanceof Long) {
+                FogHubBalancePreview.shared.show(owner, ((Number) amount).longValue());
+            }
             if (page == Page.EDIT) {
                 validateUser(current);
                 user = current;
@@ -396,7 +406,8 @@ public final class FogHubAccountFragment extends Fragment {
         fields.findViewById(R.id.foghub_profile_links).setVisibility(visibility);
         if (user != null) {
             name.setText(user.optString("login"));
-            String amount = FogHubDisplay.money(getActivity(), user.optLong("balance"));
+            Long recent = FogHubBalancePreview.shared.recent(owner);
+            String amount = FogHubDisplay.money(getActivity(), recent != null ? recent : user.optLong("balance"));
             ((TextView) balance.findViewById(R.id.foghub_profile_amount)).setText(amount);
             balance.setContentDescription(getString(R.string.foghub_balance, amount));
             if (tabVisible && !fields.isInTouchMode() && (previous == Page.EDIT || previous == Page.NOTIFICATIONS)) {
@@ -427,7 +438,7 @@ public final class FogHubAccountFragment extends Fragment {
         }
         if (result == Activity.RESULT_OK && page == Page.PROFILE && user != null && token != null &&
                 Objects.equals(owner, session.revision())) {
-            if (!busy) refresh();
+            if (!busy && (request != BALANCE || !showRecentBalance())) refresh();
             return;
         }
         // After process death the profile can still be loading when history returns a 401.
@@ -445,6 +456,7 @@ public final class FogHubAccountFragment extends Fragment {
     }
 
     private void signOut(String expected, String message) {
+        FogHubBalancePreview.shared.clear();
         cancelProfileRefresh();
         pendingDraft = null;
         run(null, () -> session.clearIfRevision(expected), cleared -> {

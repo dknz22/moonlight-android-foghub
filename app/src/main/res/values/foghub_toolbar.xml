@@ -1,5 +1,0 @@
-<resources>
-    <!-- Let all four cells shrink equally when the row or column is too short. -->
-    <integer name="foghub_toolbar_icon_weight">1</integer>
-    <integer name="foghub_toolbar_gap_weight">0</integer>
-</resources>

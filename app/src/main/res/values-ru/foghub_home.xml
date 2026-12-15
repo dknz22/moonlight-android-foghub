@@ -1,0 +1,14 @@
+<resources>
+    <string name="foghub_home">Главная</string>
+    <string name="foghub_my_pcs">Мои компьютеры</string>
+    <string name="foghub_home_add">Добавить ПК</string>
+    <string name="foghub_home_settings">Настройки</string>
+    <string name="foghub_home_gpu">Видеокарта</string>
+    <string name="foghub_home_cpu">Процессор</string>
+    <string name="foghub_home_games">Установлено игр</string>
+    <string name="foghub_home_active">Аренда активна</string>
+    <string name="foghub_home_ended">Аренда завершена</string>
+    <string name="foghub_home_unknown">Статус аренды недоступен</string>
+    <string name="foghub_home_check">Проверить аренду</string>
+    <string name="foghub_home_options">Действия с ПК</string>
+</resources>

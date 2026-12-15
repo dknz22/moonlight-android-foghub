@@ -1,0 +1,59 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/foghub_wallet_hero"
+    android:gravity="center_vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="6dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="70"
+        android:orientation="vertical">
+
+        <com.limelight.foghub.FogHubCardRow
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/foghub_home_pc_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/searching_pc"
+                android:textColor="@android:color/white"
+                android:textStyle="bold"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/foghub_saved_ping"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawableStart="@drawable/ic_foghub_home_signal"
+                android:drawablePadding="4dp"
+                android:gravity="center_vertical"
+                android:textColor="@color/foghub_wallet_mint"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </com.limelight.foghub.FogHubCardRow>
+
+        <TextView
+            android:id="@+id/foghub_home_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/searching_pc_hint"
+            android:textColor="#D0DBDC"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="0dp"
+        android:layout_weight="30"
+        android:layout_height="@dimen/foghub_home_art_height"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/foghub_home_pc" />
+</LinearLayout>

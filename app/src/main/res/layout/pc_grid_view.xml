@@ -1,20 +1,18 @@
-<?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <GridView
+    <ListView
         android:id="@+id/fragmentView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:numColumns="auto_fit"
-        android:columnWidth="160dp"
-        android:stretchMode="spacingWidthUniform"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
-        android:nextFocusLeft="@id/settingsButton"
-        android:clipToPadding="false"
-        android:gravity="center" />
+        android:divider="@android:color/transparent"
+        android:dividerHeight="12dp"
+        android:listSelector="@android:color/transparent"
+        android:nextFocusUp="@id/manuallyAddPc"
+        android:nextFocusDown="@id/foghub_nav_home"
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp" />
 
     <include layout="@layout/foghub_empty_pc_list" />
 </FrameLayout>
