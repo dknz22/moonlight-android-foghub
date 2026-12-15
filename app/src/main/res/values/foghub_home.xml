@@ -1,4 +1,5 @@
 <resources>
+    <integer name="foghub_home_details_weight">3</integer>
     <string name="foghub_home">Home</string>
     <string name="foghub_my_pcs">My computers</string>
     <string name="foghub_home_add">Add PC</string>

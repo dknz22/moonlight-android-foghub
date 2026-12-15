@@ -64,6 +64,10 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
     private boolean inForeground;
     private boolean showHiddenApps;
     private boolean fogHubHost;
+
+    public boolean isFogHubHost() {
+        return fogHubHost;
+    }
     private HashSet<Integer> hiddenAppIds = new HashSet<>();
 
     private final static int START_OR_RESUME_ID = 1;

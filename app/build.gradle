@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+def localConfig = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) localFile.withInputStream { localConfig.load(it) }
+def reportDsn = localConfig.getProperty('foghub.sentryDsn', '')
+
 android {
     ndkVersion "29.0.14206865"
 
@@ -50,11 +55,16 @@ android {
             }
 
             applicationId "com.limelight"
-            versionName "12.2-foghub-beta.10"
-            versionCode = 325
+            versionName "12.2-foghub-beta.11"
+            versionCode = 326
             dimension "root"
             buildConfigField "boolean", "ROOT_BUILD", "false"
         }
+    }
+
+    sourceSets {
+        debug.java.srcDir 'src/noReports/java'
+        rootRelease.java.srcDir 'src/noReports/java'
     }
 
     compileOptions {
@@ -144,12 +154,21 @@ android {
 }
 
 androidComponents {
+    beforeVariants(selector().withName("nonRootRelease")) { variant ->
+        variant.enableUnitTest = true
+    }
     onVariants(selector().withName("nonRootRelease")) { variant ->
         variant.applicationId.set("ru.foghub.moonlight")
+        variant.buildConfigFields.put("REPORT_DSN", new com.android.build.api.variant.BuildConfigField(
+                "String", groovy.json.JsonOutput.toJson(reportDsn), null))
     }
 }
 
+configurations { nonRootReleaseImplementation }
+
 dependencies {
+    nonRootReleaseImplementation 'io.sentry:sentry:8.68.0'
+    nonRootReleaseImplementation 'org.jetbrains:annotations:26.0.2'
     implementation 'org.bouncycastle:bcprov-jdk18on:1.85.2'
     implementation 'org.bouncycastle:bcpkix-jdk18on:1.85'
     implementation 'org.jcodec:jcodec:0.2.5'

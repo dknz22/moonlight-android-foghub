@@ -1,5 +1,7 @@
 package com.limelight;
 
+import com.limelight.foghub.FogHubErrorReporter;
+
 
 import com.limelight.binding.PlatformBinding;
 import com.limelight.binding.audio.AndroidAudioRenderer;
@@ -2265,6 +2267,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 if (!displayedFailureDialog) {
                     displayedFailureDialog = true;
                     LimeLog.severe(stage + " failed: " + errorCode);
+                    if (getIntent().getBooleanExtra(AppView.FOGHUB_HOST_EXTRA, false)) {
+                        FogHubErrorReporter.stageFailed(stage, errorCode, conn.getLaunchFailure());
+                    }
 
                     // If video initialization failed and the surface is still valid, display extra information for the user
                     if (stage.contains("video") && streamView.getHolder().getSurface().isValid()) {
@@ -2315,6 +2320,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     // Display the error dialog if it was an unexpected termination.
                     // Otherwise, just finish the activity immediately.
                     if (errorCode != MoonBridge.ML_ERROR_GRACEFUL_TERMINATION) {
+                        if (getIntent().getBooleanExtra(AppView.FOGHUB_HOST_EXTRA, false)) {
+                            FogHubErrorReporter.streamEnded(errorCode);
+                        }
                         String message;
 
                         if (portTestResult != MoonBridge.ML_TEST_RESULT_INCONCLUSIVE && portTestResult != 0) {

@@ -45,6 +45,12 @@ public class NvConnection {
     private LimelightCryptoProvider cryptoProvider;
     private String uniqueId;
     private ConnectionContext context;
+    // Diagnostic only. The listener receives the same generic code for several launch failures.
+    private volatile Exception launchFailure;
+
+    public Exception getLaunchFailure() {
+        return launchFailure;
+    }
     private static Semaphore connectionAllowed = new Semaphore(1);
     private final boolean isMonkey;
     private final Context appContext;
@@ -389,6 +395,7 @@ public class NvConnection {
                 String appName = context.streamConfig.getApp().getAppName();
 
                 context.connListener.stageStarting(appName);
+                launchFailure = null;
 
                 try {
                     if (!startApp()) {
@@ -397,11 +404,13 @@ public class NvConnection {
                     }
                     context.connListener.stageComplete(appName);
                 } catch (HostHttpResponseException e) {
+                    launchFailure = e;
                     e.printStackTrace();
                     context.connListener.displayMessage(e.getMessage());
                     context.connListener.stageFailed(appName, 0, e.getErrorCode());
                     return;
                 } catch (XmlPullParserException | IOException e) {
+                    launchFailure = e;
                     e.printStackTrace();
                     context.connListener.displayMessage(e.getMessage());
                     context.connListener.stageFailed(appName, MoonBridge.ML_PORT_FLAG_TCP_47984 | MoonBridge.ML_PORT_FLAG_TCP_47989, 0);

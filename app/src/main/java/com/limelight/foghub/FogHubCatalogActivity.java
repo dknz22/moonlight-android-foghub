@@ -951,6 +951,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
                             }
                             retryHostWhenActive = failure instanceof FogHubConnection.RestorePending;
                             missingPairing = failure instanceof FogHubConnection.NoSavedPairing;
+                            if (!missingPairing) FogHubErrorReporter.connectionFailed("restore", failure);
                             int message = R.string.foghub_active_not_ready;
                             if (missingPairing) message = R.string.foghub_active_pairing_missing;
                             else if (failure instanceof FogHubConnection.RestorePending pending && pending.accessDenied()) {
@@ -1006,6 +1007,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
                     } else if (outcome instanceof FogHubConnection.RentalClosed ended) {
                         rentalClosed(ended.sessionId);
                     } else if (outcome instanceof FogHubConnection.ActiveRental active) {
+                        if (active.getCause() != null) FogHubErrorReporter.connectionFailed("host verification", active);
                         activeSessionId = active.sessionId;
                         if (active.getCause() instanceof FogHubConnection.CertificateChanged) {
                             FogHubSavedPcs.certificateChanged(FogHubCatalogActivity.this, selectedAccount, selectedPc);
@@ -1022,6 +1024,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
                     } else if (outcome instanceof FogHubConnection.BindingConflict) {
                         quoteError(getString(R.string.foghub_binding_conflict));
                     } else if (outcome instanceof FogHubConnection.PinHostNotReady) {
+                        FogHubErrorReporter.connectionFailed("pairing", outcome);
                         quoteError(getString(R.string.foghub_pin_host_not_ready));
                     } else if (outcome instanceof FogHubConnection.TermsChanged) {
                         showQuote(((FogHubConnection.TermsChanged) outcome).preflight, token, true);
@@ -1032,6 +1035,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
                     } else if (outcome instanceof ApiException && ((ApiException) outcome).status == 401) {
                         signIn();
                     } else {
+                        FogHubErrorReporter.connectionFailed("connect", outcome);
                         quoteError(outcome instanceof ApiException ? apiError((ApiException) outcome)
                                 : getString(R.string.foghub_host_failed));
                     }
