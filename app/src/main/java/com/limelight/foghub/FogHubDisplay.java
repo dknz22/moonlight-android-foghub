@@ -155,10 +155,14 @@ final class FogHubDisplay {
     }
 
     static void fitWidth(View container, View body) {
+        fitWidth(container, body, 520);
+    }
+
+    static void fitWidth(View container, View body, int maxWidthDp) {
         float density = container.getResources().getDisplayMetrics().density;
         container.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l == or - ol) return;
-            int margin = Math.max(Math.round(16 * density), (r - l - Math.round(520 * density)) / 2);
+            int margin = Math.max(Math.round(16 * density), (r - l - Math.round(maxWidthDp * density)) / 2);
             if (margin != body.getPaddingLeft()) {
                 // Apply after this layout pass so Android also remeasures the children on rotation.
                 body.post(() -> body.setPadding(margin, body.getPaddingTop(), margin, body.getPaddingBottom()));

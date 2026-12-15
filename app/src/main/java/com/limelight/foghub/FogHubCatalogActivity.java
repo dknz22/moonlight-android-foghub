@@ -704,7 +704,8 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
         bearer = token;
         connectionPage();
         View panel = getLayoutInflater().inflate(R.layout.foghub_quote, content, false);
-        FogHubDisplay.fitWidth(panel, panel);
+        setTitle(R.string.foghub_feature_terms);
+        FogHubDisplay.fitWidth(panel, panel, 920);
         content.addView(panel);
         LinearLayout body = panel.findViewById(R.id.foghub_quote_body);
         FogHubSavedPcs.Access action = missingPairing ? FogHubSavedPcs.Access.AGAIN :
@@ -719,7 +720,8 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
             warning.setVisibility(View.VISIBLE);
         }
         String rate = FogHubDisplay.rate(this, data.optLong("price"));
-        String details = FogHubDisplay.pcDetails(pc);
+        FogHubRentalViews.features(body, pc);
+        String details = FogHubDisplay.text(pc, "region_name");
         CharSequence subtitle = pcStatus == null ? details : details.isEmpty() ? pcStatus : TextUtils.concat(pcStatus, " · ", details);
         FogHubRentalViews.heading(body.findViewById(R.id.foghub_quote_heading), selectedName(),
                 subtitle, rate, () -> openFavorite(pcId, selectedName()));
@@ -1368,7 +1370,10 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
 
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
+        UiHelper.setLocale(this);
         if (screen == Screen.BROWSE) catalog.configurationChanged();
+        LinearLayout columns = content.findViewById(R.id.foghub_quote_columns);
+        if (columns != null) FogHubRentalViews.fitFeatures(columns);
     }
 
     @Override protected void onStart() {

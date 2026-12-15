@@ -14,6 +14,10 @@
                 <TextView android:id="@+id/foghub_row_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:textAppearance="@style/FogHubGameTitle" android:maxWidth="112dp" android:maxLines="2"
                     android:ellipsize="end" android:includeFontPadding="false" />
+                <TextView android:id="@+id/foghub_row_merchant" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxWidth="104dp"
+                    android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium"
+                    android:textSize="13sp" android:textColor="@color/foghub_wallet_secondary" />
                 <TextView android:id="@+id/foghub_row_details" android:layout_width="0dp" android:layout_weight="1"
                     android:layout_height="wrap_content" android:layout_marginStart="8dp" android:includeFontPadding="false"
                     android:textSize="14sp" android:textColor="@color/foghub_wallet_secondary" />
@@ -21,6 +25,8 @@
             <TextView android:id="@+id/foghub_row_gpu" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:drawableStart="@drawable/ic_foghub_gpu" android:drawablePadding="6dp" android:gravity="center_vertical"
                 android:textSize="14sp" android:textColor="?android:attr/textColorPrimary" android:maxLines="2" android:ellipsize="end" />
+            <TextView android:id="@+id/foghub_row_modes" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingStart="22dp" android:textSize="13sp" android:textColor="@color/foghub_wallet_mint" />
             <TextView android:id="@+id/foghub_row_cpu" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:drawableStart="@drawable/ic_foghub_cpu" android:drawablePadding="6dp" android:gravity="center_vertical"
                 android:textSize="14sp" android:textColor="?android:attr/textColorPrimary" android:maxLines="2" android:ellipsize="end" />
@@ -33,6 +39,7 @@
         <ImageButton android:id="@+id/foghub_pc_more" android:layout_width="48dp" android:layout_height="48dp"
             android:src="@drawable/ic_foghub_bookmark" android:background="@drawable/foghub_navigation_item"
             android:contentDescription="@string/foghub_favorite_manage" />
+        <include layout="@layout/foghub_pc_tags" />
         <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
         <TextView android:id="@+id/foghub_row_rate" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:paddingEnd="4dp" android:paddingBottom="8dp" android:textColor="@android:color/white"

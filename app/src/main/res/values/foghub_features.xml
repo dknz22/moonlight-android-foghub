@@ -1,0 +1,23 @@
+<resources>
+    <string name="foghub_feature_terms">Rental terms</string>
+    <string name="foghub_feature_title">PC features</string>
+    <string name="foghub_feature_screen">Display</string>
+    <string name="foghub_feature_virtual">* Virtual display</string>
+    <string name="foghub_feature_mic">FH microphone</string>
+    <string name="foghub_feature_booking">Booking</string>
+    <string name="foghub_feature_install">Game installation</string>
+    <string name="foghub_feature_yes">Available</string>
+    <string name="foghub_feature_no">Unavailable</string>
+    <string name="foghub_feature_allowed">Allowed</string>
+    <string name="foghub_feature_denied">Not allowed</string>
+    <string name="foghub_feature_supported">Supported</string>
+    <string name="foghub_feature_unsupported">Unsupported</string>
+    <string name="foghub_feature_specs">PC specifications</string>
+    <string name="foghub_feature_gpu">Graphics card</string>
+    <string name="foghub_feature_cpu">Processor</string>
+    <string name="foghub_feature_ram">Memory</string>
+    <string name="foghub_feature_gb">%1$d GB</string>
+    <string name="foghub_feature_price">Price</string>
+    <string name="foghub_feature_pc">Computer</string>
+    <string name="foghub_feature_features">Features</string>
+</resources>

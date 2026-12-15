@@ -1,0 +1,41 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@drawable/foghub_profile_group" android:importantForAccessibility="no">
+    <LinearLayout android:id="@+id/foghub_pc_open" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingStart="10dp"
+        android:paddingTop="6dp" android:paddingBottom="6dp" android:baselineAligned="false"
+        android:clickable="true" android:focusable="true" android:background="@drawable/foghub_navigation_item">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="31" android:gravity="center_vertical" android:paddingEnd="5dp">
+            <ImageView android:id="@+id/foghub_row_pc_icon" android:layout_width="22dp" android:layout_height="22dp"
+                android:src="@drawable/ic_foghub_catalog_monitor" android:importantForAccessibility="no" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:layout_marginStart="7dp" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <TextView android:id="@+id/foghub_row_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textStyle="bold" android:textSize="15sp" android:textColor="@android:color/white" android:maxLines="2" android:ellipsize="end" />
+                    <TextView android:id="@+id/foghub_row_merchant" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium" android:textSize="13sp" android:textColor="@color/foghub_wallet_secondary" />
+                </LinearLayout>
+                <TextView android:id="@+id/foghub_row_details" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="12sp" android:textColor="@color/foghub_wallet_secondary" android:maxLines="2" android:ellipsize="end" />
+                <TextView android:id="@+id/foghub_row_metrics" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="12sp" android:textColor="@color/foghub_wallet_secondary" android:maxLines="2" android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="27" android:orientation="vertical" android:paddingEnd="5dp">
+            <TextView android:id="@+id/foghub_row_gpu" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="14sp" android:textColor="@android:color/white" android:maxLines="2" android:ellipsize="end" />
+            <TextView android:id="@+id/foghub_row_modes" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="13sp" android:textColor="@color/foghub_wallet_mint" android:maxLines="2" android:ellipsize="end" />
+        </LinearLayout>
+        <TextView android:id="@+id/foghub_row_cpu" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="21"
+            android:textSize="14sp" android:textColor="@android:color/white" android:maxLines="3" android:ellipsize="end" />
+        <include layout="@layout/foghub_pc_tags" android:layout_width="84dp" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/foghub_row_rate" android:layout_width="78dp" android:layout_height="wrap_content"
+            android:textSize="16sp" android:textStyle="bold" android:gravity="center" android:textColor="@android:color/white" />
+    </LinearLayout>
+    <ImageButton android:id="@+id/foghub_pc_more" android:layout_width="48dp" android:layout_height="48dp"
+        android:layout_gravity="center_vertical" android:background="@drawable/foghub_navigation_item"
+        android:contentDescription="@string/foghub_favorite_manage" />
+</LinearLayout>

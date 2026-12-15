@@ -1,0 +1,23 @@
+<resources>
+    <string name="foghub_feature_terms">Условия аренды</string>
+    <string name="foghub_feature_title">Возможности ПК</string>
+    <string name="foghub_feature_screen">Дисплей</string>
+    <string name="foghub_feature_virtual">* Виртуальный дисплей</string>
+    <string name="foghub_feature_mic">Микрофон FH</string>
+    <string name="foghub_feature_booking">Бронирование</string>
+    <string name="foghub_feature_install">Установка игр</string>
+    <string name="foghub_feature_yes">Доступно</string>
+    <string name="foghub_feature_no">Недоступно</string>
+    <string name="foghub_feature_allowed">Разрешена</string>
+    <string name="foghub_feature_denied">Запрещена</string>
+    <string name="foghub_feature_supported">Поддерживается</string>
+    <string name="foghub_feature_unsupported">Не поддерживается</string>
+    <string name="foghub_feature_specs">Характеристики ПК</string>
+    <string name="foghub_feature_gpu">Видеокарта</string>
+    <string name="foghub_feature_cpu">Процессор</string>
+    <string name="foghub_feature_ram">Оперативная память</string>
+    <string name="foghub_feature_gb">%1$d ГБ</string>
+    <string name="foghub_feature_price">Цена</string>
+    <string name="foghub_feature_pc">Компьютер</string>
+    <string name="foghub_feature_features">Возможности</string>
+</resources>

@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:id="@+id/foghub_pc_columns" android:paddingStart="10dp" android:paddingEnd="48dp" android:paddingBottom="4dp">
+    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="31"
+        android:text="@string/foghub_feature_pc" android:textSize="12sp" android:gravity="start" android:textColor="@color/foghub_wallet_secondary" />
+    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="27"
+        android:text="@string/foghub_feature_gpu" android:textSize="12sp" android:gravity="start" android:textColor="@color/foghub_wallet_secondary" />
+    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="21"
+        android:text="@string/foghub_feature_cpu" android:textSize="12sp" android:gravity="start" android:textColor="@color/foghub_wallet_secondary" />
+    <TextView android:layout_width="84dp" android:layout_height="wrap_content"
+        android:text="@string/foghub_feature_features" android:textSize="12sp" android:gravity="center" android:textColor="@color/foghub_wallet_secondary" />
+    <TextView android:layout_width="78dp" android:layout_height="wrap_content"
+        android:text="@string/foghub_feature_price" android:textSize="12sp" android:gravity="center" android:textColor="@color/foghub_wallet_secondary" />
+</LinearLayout>

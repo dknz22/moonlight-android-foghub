@@ -14,6 +14,35 @@ public class FogHubPcFilterTest {
         return new JSONObject(input);
     }
 
+    @Test public void pcTagsUseOnlyConfirmedFeaturesAndTheSelectedGame() throws Exception {
+        JSONObject pc = json("{resolution_text:' FullHD | | 2K |4K',virtual_display:true,microphone:true,"
+                + "booking:{enabled:true},games:[{game_id:9,launcher_type:'Other'},{game_id:5,launcher_type:'Steam'}]}");
+        assertEquals("FHD|2K|4K|*", FogHubPcFeatures.modes(pc));
+        assertEquals("FHD|*", FogHubPcFeatures.modes(pc.put("resolution_text", "FHD|*")));
+        assertNull(FogHubPcFeatures.microphone(pc));
+        assertEquals(Boolean.FALSE, FogHubPcFeatures.microphone(pc.put("streaming_microphone", false)));
+        assertEquals(Boolean.TRUE, FogHubPcFeatures.microphone(pc.put("streaming_microphone", true)));
+        assertEquals(Boolean.TRUE, FogHubPcFeatures.booking(pc));
+        assertNull(FogHubPcFeatures.booking(new JSONObject()));
+        assertEquals("Steam", FogHubPcFeatures.launcher(pc, 5));
+        assertEquals("", FogHubPcFeatures.launcher(pc, 0));
+        assertEquals("", FogHubPcFeatures.launcher(pc, 4));
+    }
+
+    @Test public void onlyGameListsRequestLaunchers() {
+        for (FogHubApi.Endpoint endpoint : new FogHubApi.Endpoint[]{FogHubApi.Endpoint.PCS, FogHubApi.Endpoint.FAVORITE_PCS}) {
+            FogHubPcFilter.Regions game = new FogHubPcFilter.Regions(endpoint, 7);
+            Map<String, String> fields = FogHubPcFilter.NONE.query(game, 1).parameters;
+            assertEquals("games", fields.get("expand"));
+            assertTrue(fields.get("fields").contains("games.launcher_type"));
+            assertTrue(fields.get("fields").contains(",merchant,"));
+            assertFalse(game.query(1000).parameters.containsKey("expand"));
+            FogHubPcFilter.Regions all = new FogHubPcFilter.Regions(endpoint, 0);
+            assertTrue(FogHubPcFilter.NONE.query(all, 1).parameters.get("fields").contains(",merchant,"));
+            assertFalse(FogHubPcFilter.NONE.query(all, 1).parameters.containsKey("expand"));
+        }
+    }
+
     @Test public void gameCountOnlyUsesAnExplicitNonnegativeFogHubCount() throws Exception {
         assertEquals(123, FogHubCatalogPages.gamePcCount(json("{fh_count:123,pc_count:349}")));
         assertEquals(0, FogHubCatalogPages.gamePcCount(json("{fh_count:0}")));
@@ -52,7 +81,8 @@ public class FogHubPcFilterTest {
         assertEquals("2", query.parameters.get("page"));
         assertEquals("100", query.parameters.get("per-page"));
         assertTrue(query.parameters.get("fields").contains("ping,rating_total"));
-        assertFalse(query.parameters.containsKey("expand"));
+        assertEquals("games", query.parameters.get("expand"));
+        assertTrue(query.parameters.get("fields").endsWith("games.game_id,games.launcher_type"));
         assertEquals("id", query.parameters.get("sort"));
         for (FogHubPcFilter.Order order : FogHubPcFilter.Order.values()) {
             FogHubPcFilter sortOnly = new FogHubPcFilter(0, -1, -1, -1, order);

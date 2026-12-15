@@ -16,27 +16,31 @@
         <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="6dp"
             android:src="@drawable/ic_foghub_profile_chevron" android:importantForAccessibility="no" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/foghub_catalog_search_bar" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:gravity="center_vertical">
-        <SearchView android:id="@+id/foghub_pc_search" style="@style/FogHubCatalogSearch" android:layout_width="0dp"
-            android:layout_weight="1" android:layout_marginTop="0dp" android:layout_marginStart="0dp" android:layout_marginEnd="8dp"
-            android:queryHint="@string/foghub_search_pcs" />
-        <ImageButton android:id="@+id/foghub_catalog_filter_button" android:layout_width="48dp" android:layout_height="48dp"
-            android:background="@drawable/foghub_wallet_outline" android:src="@drawable/ic_foghub_filters"
-            android:contentDescription="@string/foghub_filters" />
-    </LinearLayout>
-    <LinearLayout android:id="@+id/foghub_catalog_scope" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" android:gravity="center_vertical">
-        <RadioGroup android:id="@+id/foghub_pc_collection" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:orientation="horizontal">
-            <RadioButton android:id="@+id/foghub_pcs_all" style="@style/FogHubCatalogSegment" android:text="@string/foghub_catalog_all_pcs" />
-            <RadioButton android:id="@+id/foghub_pcs_favorite" style="@style/FogHubCatalogSegment" android:layout_marginStart="8dp" android:text="@string/foghub_catalog_favorite_pcs" />
-        </RadioGroup>
-        <Button android:id="@+id/foghub_region_filter" style="@style/FogHubProfileAction" android:minHeight="48dp"
-            android:drawableStart="@drawable/ic_foghub_catalog_region" android:drawableEnd="@drawable/ic_foghub_profile_chevron"
-            android:background="@drawable/foghub_wallet_outline" android:ellipsize="end" android:maxLines="2" />
+    <LinearLayout android:id="@+id/foghub_pc_toolbar" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:baselineAligned="false">
+        <LinearLayout android:id="@+id/foghub_catalog_search_bar" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:gravity="center_vertical">
+            <SearchView android:id="@+id/foghub_pc_search" style="@style/FogHubCatalogSearch" android:layout_width="0dp"
+                android:layout_weight="1" android:layout_marginTop="0dp" android:layout_marginStart="0dp" android:layout_marginEnd="8dp"
+                android:queryHint="@string/foghub_search_pcs" />
+            <ImageButton android:id="@+id/foghub_catalog_filter_button" android:layout_width="48dp" android:layout_height="48dp"
+                android:background="@drawable/foghub_wallet_outline" android:src="@drawable/ic_foghub_filters"
+                android:contentDescription="@string/foghub_filters" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/foghub_catalog_scope" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" android:gravity="center_vertical">
+            <RadioGroup android:id="@+id/foghub_pc_collection" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="horizontal">
+                <RadioButton android:id="@+id/foghub_pcs_all" style="@style/FogHubCatalogSegment" android:text="@string/foghub_catalog_all_pcs" />
+                <RadioButton android:id="@+id/foghub_pcs_favorite" style="@style/FogHubCatalogSegment" android:layout_marginStart="8dp" android:text="@string/foghub_catalog_favorite_pcs" />
+            </RadioGroup>
+            <Button android:id="@+id/foghub_region_filter" style="@style/FogHubProfileAction" android:minHeight="48dp"
+                android:drawableStart="@drawable/ic_foghub_catalog_region" android:drawableEnd="@drawable/ic_foghub_profile_chevron"
+                android:background="@drawable/foghub_wallet_outline" android:ellipsize="end" android:maxLines="2" />
+        </LinearLayout>
     </LinearLayout>
     <TextView android:id="@+id/foghub_count" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingStart="3dp" android:paddingTop="3dp" android:paddingBottom="3dp"
         android:textSize="13sp" android:textColor="@color/foghub_wallet_secondary" />
+    <include layout="@layout/foghub_pc_columns" />
 </LinearLayout>

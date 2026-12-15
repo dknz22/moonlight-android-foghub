@@ -1,0 +1,5 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp" android:height="18dp" android:viewportWidth="18" android:viewportHeight="18">
+    <path android:strokeColor="@color/foghub_wallet_mint" android:strokeWidth="2.6"
+        android:strokeLineCap="round" android:pathData="M2,15v-2 M6.5,15v-5 M11,15v-9 M15.5,15v-13" />
+</vector>

@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -14,6 +15,11 @@ import android.os.Looper;
 import android.os.Parcelable;
 import android.os.SystemClock;
 import android.text.InputFilter;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -404,7 +410,25 @@ final class FogHubCatalog {
         if (gameId > 0 && !regionButton.isInTouchMode()) regionButton.requestFocus();
     }
 
+    private boolean widePcs() {
+        Configuration config = host.getResources().getConfiguration();
+        return config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.screenWidthDp >= 640;
+    }
+
     private void fitPcControls() {
+        boolean compact = widePcs();
+        LinearLayout toolbar = pcControls.findViewById(R.id.foghub_pc_toolbar);
+        toolbar.setOrientation(compact ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(compact ? 0 : -1, -2,
+                    compact ? (i == 0 ? 2 : 3) : 0);
+            if (i == 1) {
+                if (compact) size.setMarginStart(host.dp(8));
+                else size.topMargin = host.dp(8);
+            }
+            toolbar.getChildAt(i).setLayoutParams(size);
+        }
+        pcControls.findViewById(R.id.foghub_pc_columns).setVisibility(compact && favoriteLogin == null ? View.VISIBLE : View.GONE);
         LinearLayout scope = pcControls.findViewById(R.id.foghub_catalog_scope);
         boolean wide = host.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         scope.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
@@ -421,6 +445,7 @@ final class FogHubCatalog {
     private void updatePcFilter() {
         if (regionButton == null) return;
         int controlsVisibility = favoriteLogin == null ? View.VISIBLE : View.GONE;
+        pcControls.findViewById(R.id.foghub_pc_columns).setVisibility(widePcs() ? controlsVisibility : View.GONE);
         pcControls.findViewById(R.id.foghub_catalog_search_bar).setVisibility(controlsVisibility);
         regionButton.setVisibility(controlsVisibility);
         filterButton.setColorFilter(pcFilter.active() ? FogHubDisplay.accent(host) : Color.WHITE);
@@ -1000,7 +1025,14 @@ final class FogHubCatalog {
                 if (hasAnchor && !gameRows.rows.isEmpty()) restorePosition(gameRows, 0);
             }
         }
-        if (pcControls != null) fitPcControls();
+        if (pcControls != null) {
+            fitPcControls();
+            if (page == Page.PCS && list != null && adapter != null) {
+                rememberPosition();
+                adapter.notifyDataSetChanged();
+                restorePosition(pcRows, 0);
+            }
+        }
         if (page == Page.PC_LIBRARY) library.configurationChanged();
         if (detailScroll == null || !detailScroll.isShown()) return;
         showGame(host.content.findViewById(R.id.foghub_art));
@@ -1082,14 +1114,38 @@ final class FogHubCatalog {
         return tag instanceof JSONObject ? text((JSONObject) tag, "name") : "";
     }
 
+    private CharSequence portraitGpu(String gpu, String modes) {
+        SpannableStringBuilder line = new SpannableStringBuilder();
+        if (!gpu.isEmpty()) line.append(gpu, new StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (!modes.isEmpty()) {
+            if (!gpu.isEmpty()) line.append("   ");
+            int start = line.length();
+            line.append(modes.replace("|*", "*").replace("|", "\u00a0·\u00a0"));
+            line.setSpan(new ForegroundColorSpan(FogHubDisplay.accent(host)), start, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            line.setSpan(new RelativeSizeSpan(14f / 17f), start, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return line;
+    }
+
     private static final class RowViews {
         final ImageView art, pcIcon;
+        final int layout;
+        final View rateSeparator;
+        final ImageView mic, launcher, calendar;
+        final TextView modes, merchant;
         final TextView name, details, metrics, rate, gpu, cpu;
         final View open;
         final ImageButton more;
 
-        RowViews(View view) {
+        RowViews(View view, int layout) {
+            this.layout = layout;
+            rateSeparator = view.findViewById(R.id.foghub_rate_separator);
             pcIcon = view.findViewById(R.id.foghub_row_pc_icon);
+            modes = view.findViewById(R.id.foghub_row_modes);
+            merchant = view.findViewById(R.id.foghub_row_merchant);
+            mic = view.findViewById(R.id.foghub_tag_mic);
+            launcher = view.findViewById(R.id.foghub_tag_launcher);
+            calendar = view.findViewById(R.id.foghub_tag_calendar);
             gpu = view.findViewById(R.id.foghub_row_gpu);
             cpu = view.findViewById(R.id.foghub_row_cpu);
             art = view.findViewById(R.id.foghub_art);
@@ -1117,10 +1173,12 @@ final class FogHubCatalog {
         @Override public boolean hasStableIds() { return true; }
 
         @Override public View getView(int position, View view, ViewGroup parent) {
-            if (view == null) {
-                view = host.getLayoutInflater().inflate(games ? R.layout.foghub_catalog_game_row
-                        : R.layout.foghub_catalog_pc_row, parent, false);
-                view.setTag(new RowViews(view));
+            boolean portrait = !games && host.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+            int layout = games ? R.layout.foghub_catalog_game_row : portrait ? R.layout.foghub_catalog_pc_portrait
+                    : widePcs() ? R.layout.foghub_catalog_pc_wide : R.layout.foghub_catalog_pc_row;
+            if (view == null || ((RowViews) view.getTag()).layout != layout) {
+                view = host.getLayoutInflater().inflate(layout, parent, false);
+                view.setTag(new RowViews(view, layout));
             }
             RowViews row = (RowViews) view.getTag();
             FogHubCatalogPages.Row selected = getItem(position);
@@ -1148,20 +1206,35 @@ final class FogHubCatalog {
                 row.more.setContentDescription(host.getString(R.string.foghub_catalog_pc_favorite_actions, pcName));
                 row.more.setOnClickListener(v -> host.openFavorite(pcId, pcName));
                 row.name.setText(pcName);
-                row.pcIcon.setColorFilter(item.optInt("status") == 1 ? FogHubDisplay.accent(host) : Color.WHITE);
+                setOptional(row.merchant, text(item, "merchant"));
                 String location = FogHubDisplay.details(status, text(item, "region_name"));
                 setOptional(row.details, status.isEmpty() ? location : FogHubDisplay.withPcStatusDot(host, item, location));
-                setOptional(row.gpu, text(item, "gpu"));
+                String modes = FogHubPcFeatures.modes(item);
+                if (portrait) {
+                    setOptional(row.gpu, portraitGpu(text(item, "gpu"), modes));
+                } else {
+                    row.pcIcon.setColorFilter(item.optInt("status") == 1 ? FogHubDisplay.accent(host) : Color.WHITE);
+                    setOptional(row.gpu, text(item, "gpu"));
+                    setOptional(row.modes, modes);
+                }
+                row.mic.setVisibility(Boolean.TRUE.equals(FogHubPcFeatures.microphone(item)) ? View.VISIBLE : View.GONE);
+                row.calendar.setVisibility(Boolean.TRUE.equals(FogHubPcFeatures.booking(item)) ? View.VISIBLE : View.GONE);
+                String launcher = FogHubPcFeatures.launcher(item, gameId);
+                row.launcher.setVisibility(launcher.isEmpty() ? View.GONE : View.VISIBLE);
+                row.launcher.setContentDescription(launcher);
+                row.launcher.setImageResource(launcher.matches("(?i)steam(\\s.*)?")
+                        ? R.drawable.ic_foghub_steam : R.drawable.ic_foghub_launcher);
                 setOptional(row.cpu, text(item, "cpu"));
                 String ping = FogHubDisplay.ping(host, item);
                 String rating = FogHubDisplay.rating(host, item, "rating_total");
                 String missing = host.getString(R.string.foghub_value_unknown);
                 String shownPing = ping == null ? missing : ping;
                 String shownRating = rating == null ? missing : rating;
-                row.metrics.setText(shownPing + "   ·   " + host.getString(R.string.foghub_catalog_star, shownRating));
+                row.metrics.setText(shownPing + (portrait ? "    " : "   ·   ") + host.getString(R.string.foghub_catalog_star, shownRating));
                 row.metrics.setContentDescription(host.getString(R.string.foghub_catalog_pc_metrics_description, shownPing, shownRating));
                 long price = FogHubPcFilter.price(item);
                 setOptional(row.rate, price < 0 ? "" : FogHubDisplay.rate(host, price));
+                if (portrait) row.rateSeparator.setVisibility(row.rate.getVisibility());
             }
             return view;
         }

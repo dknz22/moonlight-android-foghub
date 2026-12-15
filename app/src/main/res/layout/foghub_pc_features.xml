@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:id="@+id/foghub_features" style="@style/FogHubProfileGroup">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingStart="14dp" android:paddingTop="10dp" android:paddingBottom="10dp"
+            android:textSize="18sp" android:textStyle="bold" android:textColor="@android:color/white"
+            android:text="@string/foghub_feature_title" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/foghub_specs" style="@style/FogHubProfileGroup" android:layout_marginTop="10dp">
+        <Button android:id="@+id/foghub_specs_toggle" style="@style/FogHubProfileAction"
+            android:minHeight="48dp"
+            android:text="@string/foghub_feature_specs" />
+        <LinearLayout android:id="@+id/foghub_specs_rows" style="@style/FogHubProfileGroup" android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>
