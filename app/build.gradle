@@ -55,8 +55,8 @@ android {
             }
 
             applicationId "com.limelight"
-            versionName "12.2-foghub-beta.11"
-            versionCode = 326
+            versionName "12.2-foghub-beta.12"
+            versionCode = 327
             dimension "root"
             buildConfigField "boolean", "ROOT_BUILD", "false"
         }

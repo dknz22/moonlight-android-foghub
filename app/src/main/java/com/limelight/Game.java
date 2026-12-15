@@ -121,6 +121,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private NvConnection conn;
     private SpinnerDialog spinner;
     private boolean displayedFailureDialog = false;
+    private final FogHubErrorReporter.Startup startupReport = new FogHubErrorReporter.Startup();
     private boolean connecting = false;
     private boolean connected = false;
     private boolean autoEnterPip = false;
@@ -2252,6 +2253,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void stageFailed(final String stage, final int portFlags, final int errorCode) {
+        final Throwable diagnostic = startupReport.diagnostic(conn.getLaunchFailure());
         // Perform a connection test if the failure could be due to a blocked port
         // This does network I/O, so don't do it on the main thread.
         final int portTestResult = MoonBridge.testClientConnectivity(ServerHelper.CONNECTION_TEST_SERVER, 443, portFlags);
@@ -2268,7 +2270,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     displayedFailureDialog = true;
                     LimeLog.severe(stage + " failed: " + errorCode);
                     if (getIntent().getBooleanExtra(AppView.FOGHUB_HOST_EXTRA, false)) {
-                        FogHubErrorReporter.stageFailed(stage, errorCode, conn.getLaunchFailure());
+                        startupReport.failed(stage, errorCode, diagnostic);
                     }
 
                     // If video initialization failed and the surface is still valid, display extra information for the user
@@ -2295,6 +2297,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void connectionTerminated(final int errorCode) {
+        final Throwable diagnostic = startupReport.diagnostic(null);
         // Perform a connection test if the failure could be due to a blocked port
         // This does network I/O, so don't do it on the main thread.
         final int portFlags = MoonBridge.getPortFlagsFromTerminationErrorCode(errorCode);
@@ -2321,7 +2324,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     // Otherwise, just finish the activity immediately.
                     if (errorCode != MoonBridge.ML_ERROR_GRACEFUL_TERMINATION) {
                         if (getIntent().getBooleanExtra(AppView.FOGHUB_HOST_EXTRA, false)) {
-                            FogHubErrorReporter.streamEnded(errorCode);
+                            startupReport.terminated(errorCode, diagnostic);
                         }
                         String message;
 
@@ -2411,6 +2414,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void connectionStarted() {
+        startupReport.started();
         runOnUiThread(new Runnable() {
             @Override
             public void run() {

@@ -51,6 +51,16 @@ public class NvConnection {
     public Exception getLaunchFailure() {
         return launchFailure;
     }
+
+    // Some launch checks return false without throwing. Record the check site only.
+    public static final class LaunchDiagnostic extends Exception {
+        public final String reason;
+
+        private LaunchDiagnostic(String reason) {
+            this.reason = reason;
+        }
+    }
+
     private static Semaphore connectionAllowed = new Semaphore(1);
     private final boolean isMonkey;
     private final Context appContext;
@@ -234,6 +244,7 @@ public class NvConnection {
         context.serverAppVersion = h.getServerVersion(serverInfo);
         if (context.serverAppVersion == null) {
             context.connListener.displayMessage("Server version malformed");
+            launchFailure = new LaunchDiagnostic("invalid server version");
             return false;
         }
 
@@ -245,6 +256,7 @@ public class NvConnection {
                 
         if (h.getPairState(serverInfo) != PairingManager.PairState.PAIRED) {
             context.connListener.displayMessage("Device not paired with computer");
+            launchFailure = new LaunchDiagnostic("device not paired");
             return false;
         }
 
@@ -264,11 +276,13 @@ public class NvConnection {
         if ((context.streamConfig.getWidth() > 4096 || context.streamConfig.getHeight() > 4096) &&
                 (h.getServerCodecModeSupport(serverInfo) & 0x200) == 0 && context.isNvidiaServerSoftware) {
             context.connListener.displayMessage("Your host PC does not support streaming at resolutions above 4K.");
+            launchFailure = new LaunchDiagnostic("host resolution unsupported");
             return false;
         }
         else if ((context.streamConfig.getWidth() > 4096 || context.streamConfig.getHeight() > 4096) &&
                 (context.streamConfig.getSupportedVideoFormats() & ~MoonBridge.VIDEO_FORMAT_MASK_H264) == 0) {
             context.connListener.displayMessage("Your streaming device must support HEVC or AV1 to stream at resolutions above 4K.");
+            launchFailure = new LaunchDiagnostic("client codec unsupported");
             return false;
         }
         else if (context.streamConfig.getHeight() >= 2160 && !h.supports4K(serverInfo)) {
@@ -309,6 +323,7 @@ public class NvConnection {
             app = h.getAppByName(context.streamConfig.getApp().getAppName());
             if (app == null) {
                 context.connListener.displayMessage("The app " + context.streamConfig.getApp().getAppName() + " is not in GFE app list");
+                launchFailure = new LaunchDiagnostic("application not listed");
                 return false;
             }
         }
@@ -319,6 +334,7 @@ public class NvConnection {
                 if (h.getCurrentGame(serverInfo) == app.getAppId()) {
                     if (!h.launchApp(context, "resume", app.getAppId(), context.negotiatedHdr)) {
                         context.connListener.displayMessage("Failed to resume existing session");
+                        launchFailure = new LaunchDiagnostic("resume rejected");
                         return false;
                     }
                 } else {
@@ -326,6 +342,7 @@ public class NvConnection {
                 }
             } catch (HostHttpResponseException e) {
                 if (e.getErrorCode() == 470) {
+                    launchFailure = e;
                     // This is the error you get when you try to resume a session that's not yours.
                     // Because this is fairly common, we'll display a more detailed message.
                     context.connListener.displayMessage("This session wasn't started by this device," +
@@ -334,6 +351,7 @@ public class NvConnection {
                     return false;
                 }
                 else if (e.getErrorCode() == 525) {
+                    launchFailure = e;
                     context.connListener.displayMessage("The application is minimized. Resume it on the PC manually or " +
                             "quit the session and start streaming again.");
                     return false;
@@ -355,10 +373,12 @@ public class NvConnection {
         try {
             if (!h.quitApp()) {
                 context.connListener.displayMessage("Failed to quit previous session! You must quit it manually");
+                launchFailure = new LaunchDiagnostic("previous session still running");
                 return false;
             } 
         } catch (HostHttpResponseException e) {
             if (e.getErrorCode() == 599) {
+                launchFailure = e;
                 context.connListener.displayMessage("This session wasn't started by this device," +
                         " so it cannot be quit. End streaming on the original " +
                         "device or the PC itself. (Error code: "+e.getErrorCode()+")");
@@ -377,6 +397,7 @@ public class NvConnection {
         // Launch the app since it's not running
         if (!h.launchApp(context, "launch", context.streamConfig.getApp().getAppId(), context.negotiatedHdr)) {
             context.connListener.displayMessage("Failed to launch application");
+            launchFailure = new LaunchDiagnostic("launch rejected");
             return false;
         }
         
@@ -425,6 +446,7 @@ public class NvConnection {
                 try {
                     connectionAllowed.acquire();
                 } catch (InterruptedException e) {
+                    launchFailure = e;
                     context.connListener.displayMessage(e.getMessage());
                     context.connListener.stageFailed(appName, 0, 0);
                     return;
