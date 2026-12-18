@@ -18,7 +18,6 @@ import android.text.InputFilter;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.Menu;
@@ -1122,7 +1121,6 @@ final class FogHubCatalog {
             int start = line.length();
             line.append(modes.replace("|*", "*").replace("|", "\u00a0·\u00a0"));
             line.setSpan(new ForegroundColorSpan(FogHubDisplay.accent(host)), start, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            line.setSpan(new RelativeSizeSpan(14f / 17f), start, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         return line;
     }
@@ -1132,7 +1130,7 @@ final class FogHubCatalog {
         final int layout;
         final View rateSeparator;
         final ImageView mic, launcher, calendar;
-        final TextView modes, merchant;
+        final TextView modes, merchant, bonus;
         final TextView name, details, metrics, rate, gpu, cpu;
         final View open;
         final ImageButton more;
@@ -1143,6 +1141,7 @@ final class FogHubCatalog {
             pcIcon = view.findViewById(R.id.foghub_row_pc_icon);
             modes = view.findViewById(R.id.foghub_row_modes);
             merchant = view.findViewById(R.id.foghub_row_merchant);
+            bonus = view.findViewById(R.id.foghub_row_bonus);
             mic = view.findViewById(R.id.foghub_tag_mic);
             launcher = view.findViewById(R.id.foghub_tag_launcher);
             calendar = view.findViewById(R.id.foghub_tag_calendar);
@@ -1207,6 +1206,9 @@ final class FogHubCatalog {
                 row.more.setOnClickListener(v -> host.openFavorite(pcId, pcName));
                 row.name.setText(pcName);
                 setOptional(row.merchant, text(item, "merchant"));
+                int bonusMinutes = item.optInt("bonus_minutes");
+                setOptional(row.bonus, bonusMinutes > 0
+                        ? host.getString(R.string.foghub_catalog_bonus_minutes, bonusMinutes) : "");
                 String location = FogHubDisplay.details(status, text(item, "region_name"));
                 setOptional(row.details, status.isEmpty() ? location : FogHubDisplay.withPcStatusDot(host, item, location));
                 String modes = FogHubPcFeatures.modes(item);

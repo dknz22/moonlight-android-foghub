@@ -37,7 +37,7 @@ final class FogHubPcFilter {
     FogHubCatalogPages.Query query(Regions regions, int page) {
         FogHubCatalogPages.Query query = regions.computers(region, page);
         String fields = query.parameters.get("fields")
-                + ",merchant,resolution_text,virtual_display,microphone,streaming_microphone,booking.enabled";
+                + ",merchant,bonus_minutes,resolution_text,virtual_display,microphone,streaming_microphone,booking.enabled";
         if (regions.gameId > 0) {
             query.parameters.put("expand", "games");
             fields += ",games.game_id,games.launcher_type";

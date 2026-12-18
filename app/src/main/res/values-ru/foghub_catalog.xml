@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="foghub_catalog_bonus_minutes">+%1$d\u00a0мин</string>
     <string name="foghub_controller_input">Ввод с контроллера</string>
     <string name="foghub_input_shift">Сменить регистр</string>
     <string name="foghub_input_space">Пробел</string>

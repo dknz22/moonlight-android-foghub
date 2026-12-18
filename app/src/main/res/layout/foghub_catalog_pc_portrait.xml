@@ -18,15 +18,17 @@
         </LinearLayout>
         <TextView android:id="@+id/foghub_row_gpu" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="8dp" android:includeFontPadding="false"
-            android:textSize="17sp" android:textColor="@android:color/white" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end">
+            android:textSize="14sp" android:textColor="@android:color/white" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:gravity="end">
             <TextView android:id="@+id/foghub_row_cpu" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="wrap_content" android:layout_marginTop="4dp" android:includeFontPadding="false"
+                android:layout_height="wrap_content" android:includeFontPadding="false"
                 android:textSize="16sp" android:textColor="@color/foghub_wallet_secondary" />
             <TextView android:id="@+id/foghub_row_merchant" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="4dp" android:layout_marginStart="8dp"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp"
                 android:maxWidth="140dp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"
                 android:fontFamily="sans-serif-medium" android:textSize="14sp" android:textColor="@color/foghub_wallet_secondary" />
+            <include layout="@layout/foghub_catalog_bonus" />
         </LinearLayout>
         <View android:layout_width="match_parent" android:layout_height="1dp"
             android:layout_marginTop="10dp" android:background="@color/foghub_wallet_divider" />

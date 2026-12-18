@@ -16,6 +16,7 @@
                     <TextView android:id="@+id/foghub_row_merchant" android:layout_width="0dp" android:layout_weight="1"
                         android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:ellipsize="end"
                         android:fontFamily="sans-serif-medium" android:textSize="13sp" android:textColor="@color/foghub_wallet_secondary" />
+                    <include layout="@layout/foghub_catalog_bonus" />
                 </LinearLayout>
                 <TextView android:id="@+id/foghub_row_details" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textSize="12sp" android:textColor="@color/foghub_wallet_secondary" android:maxLines="2" android:ellipsize="end" />
@@ -25,7 +26,7 @@
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="27" android:orientation="vertical" android:paddingEnd="5dp">
             <TextView android:id="@+id/foghub_row_gpu" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textSize="14sp" android:textColor="@android:color/white" android:maxLines="2" android:ellipsize="end" />
+                android:textSize="13sp" android:textColor="@android:color/white" android:maxLines="2" android:ellipsize="end" />
             <TextView android:id="@+id/foghub_row_modes" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textSize="13sp" android:textColor="@color/foghub_wallet_mint" android:maxLines="2" android:ellipsize="end" />
         </LinearLayout>

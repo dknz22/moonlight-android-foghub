@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="foghub_catalog_bonus_minutes">+%1$d\u00a0min</string>
     <item type="id" name="foghub_account_container" />
     <item type="id" name="foghub_open_filters" />
     <string name="foghub_controller_input">Controller input</string>

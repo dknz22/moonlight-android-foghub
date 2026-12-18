@@ -1,0 +1,10 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/foghub_row_bonus"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="6dp"
+    android:fontFamily="sans-serif-medium"
+    android:includeFontPadding="false"
+    android:textColor="@color/foghub_wallet_mint"
+    android:textSize="13sp"
+    android:visibility="gone" />

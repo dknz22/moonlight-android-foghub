@@ -36,9 +36,11 @@ public class FogHubPcFilterTest {
             assertEquals("games", fields.get("expand"));
             assertTrue(fields.get("fields").contains("games.launcher_type"));
             assertTrue(fields.get("fields").contains(",merchant,"));
+            assertTrue(fields.get("fields").contains(",bonus_minutes,"));
             assertFalse(game.query(1000).parameters.containsKey("expand"));
             FogHubPcFilter.Regions all = new FogHubPcFilter.Regions(endpoint, 0);
             assertTrue(FogHubPcFilter.NONE.query(all, 1).parameters.get("fields").contains(",merchant,"));
+            assertTrue(FogHubPcFilter.NONE.query(all, 1).parameters.get("fields").contains(",bonus_minutes,"));
             assertFalse(FogHubPcFilter.NONE.query(all, 1).parameters.containsKey("expand"));
         }
     }
