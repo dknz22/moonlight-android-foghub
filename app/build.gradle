@@ -3,7 +3,9 @@ apply plugin: 'com.android.application'
 def localConfig = new Properties()
 def localFile = rootProject.file('local.properties')
 if (localFile.exists()) localFile.withInputStream { localConfig.load(it) }
-def reportDsn = localConfig.getProperty('foghub.sentryDsn', '')
+def reportDsn = System.getenv('FOGHUB_SENTRY_DSN') ?: localConfig.getProperty('foghub.sentryDsn', '')
+def repository = providers.gradleProperty('releaseRepository').getOrElse('dknz22/moonlight-android-foghub')
+if (!(repository ==~ /[\w.-]+\/[\w.-]+/)) throw new GradleException('Invalid releaseRepository')
 
 android {
     ndkVersion "29.0.14206865"
@@ -18,6 +20,7 @@ android {
 
         versionName "12.2"
         versionCode = 315
+        buildConfigField 'String', 'RELEASE_REPOSITORY', groovy.json.JsonOutput.toJson(repository)
 
         // Generate native debug symbols to allow Google Play to symbolicate our native crashes
         ndk.debugSymbolLevel = 'FULL'
@@ -55,8 +58,8 @@ android {
             }
 
             applicationId "com.limelight"
-            versionName "12.2-foghub-beta.12"
-            versionCode = 327
+            versionName providers.gradleProperty('foghubVersion').getOrElse('12.2-foghub-beta.13')
+            versionCode = providers.gradleProperty('foghubCode').getOrElse('328').toInteger()
             dimension "root"
             buildConfigField "boolean", "ROOT_BUILD", "false"
         }

@@ -147,6 +147,7 @@
         </activity>
         <activity
             android:name=".foghub.FogHubAboutActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize"
             android:exported="false"
             android:label="@string/foghub_about"
             android:theme="@style/FogHubTheme" />

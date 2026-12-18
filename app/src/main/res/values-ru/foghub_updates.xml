@@ -1,0 +1,19 @@
+<resources>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_beta">Получать бета-версии</string>
+    <string name="update_checking">Проверяем…</string>
+    <string name="update_current">Установлена последняя версия</string>
+    <string name="update_error">Не удалось проверить обновления. Попробуйте позже.</string>
+    <string name="update_required">Требуется обновление</string>
+    <string name="update_available">Доступно обновление</string>
+    <string name="update_download">Обновить · %1$s</string>
+    <string name="update_later">Напомнить позже</string>
+    <string name="update_exit">Выйти</string>
+    <string name="update_progress">Загрузка · %1$d%%</string>
+    <string name="update_failed">Не удалось скачать или проверить APK</string>
+    <string name="update_install">Установить</string>
+    <string name="update_permission">Разрешите установку из этого источника в настройках Android</string>
+    <string name="update_installer">Android не удалось открыть установщик или настройки</string>
+    <string name="update_versions">%1$s → %2$s</string>
+    <string name="update_download_retry">Повторить</string>
+</resources>

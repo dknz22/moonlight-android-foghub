@@ -1,0 +1,19 @@
+<resources>
+    <string name="update_check">Check for updates</string>
+    <string name="update_beta">Receive beta versions</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_current">You have the latest version</string>
+    <string name="update_error">Could not check for updates. Try again later.</string>
+    <string name="update_required">Update required</string>
+    <string name="update_available">Update available</string>
+    <string name="update_download">Update · %1$s</string>
+    <string name="update_later">Remind me later</string>
+    <string name="update_exit">Exit</string>
+    <string name="update_progress">Downloading · %1$d%%</string>
+    <string name="update_failed">Could not download or verify the APK</string>
+    <string name="update_install">Install</string>
+    <string name="update_permission">Allow installation from this source in Android settings</string>
+    <string name="update_installer">Android could not open the installer or settings</string>
+    <string name="update_versions">%1$s → %2$s</string>
+    <string name="update_download_retry">Retry</string>
+</resources>

@@ -51,10 +51,26 @@
                 android:textColor="?android:attr/textColorPrimary"
                 android:textSize="16sp" />
 
+            <Button
+                android:id="@+id/update_check"
+                style="@style/FogHubWalletPrimary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/update_check" />
+
+            <CheckBox
+                android:id="@+id/update_beta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:background="@drawable/foghub_navigation_item"
+                android:text="@string/update_beta" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="16dp"
                 android:text="@string/foghub_about_github"
                 android:textColor="?android:attr/colorAccent"
                 android:textSize="18sp"

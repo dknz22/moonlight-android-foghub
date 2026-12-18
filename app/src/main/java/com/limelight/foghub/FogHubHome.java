@@ -28,6 +28,7 @@ import okhttp3.Call;
 public final class FogHubHome {
     private final FogHubCatalogActivity host;
     private final FogHubSession session;
+    private final FogHubUpdates updates;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Map<Integer, FogHubHomeCard.Info> cards = new HashMap<>();
     private final Runnable changed;
@@ -44,6 +45,7 @@ public final class FogHubHome {
 
     public FogHubHome(FogHubCatalogActivity host, Runnable changed) {
         this.host = host;
+        updates = new FogHubUpdates(host);
         this.changed = changed;
         session = new FogHubSession(host);
     }
@@ -117,6 +119,7 @@ public final class FogHubHome {
     public void resume() {
         pause();
         visible = true;
+        updates.resume(true);
         String current = session.revision();
         if (!TextUtils.equals(owner, current)) {
             cards.clear();
@@ -149,6 +152,7 @@ public final class FogHubHome {
 
     public void pause() {
         visible = false;
+        updates.pause();
         generation++;
         Call request = pending;
         if (request != null) request.cancel();
@@ -157,6 +161,7 @@ public final class FogHubHome {
     public void destroy() {
         pause();
         worker.shutdownNow();
+        updates.close();
     }
 
     private void read(Endpoint endpoint, Map<String, String> query, Consumer<JSONObject> display) {

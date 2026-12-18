@@ -11,6 +11,28 @@ import com.limelight.utils.HelpLauncher;
 import com.limelight.utils.UiHelper;
 
 public class FogHubAboutActivity extends Activity {
+    private final FogHubUpdates updates = new FogHubUpdates(this);
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        UiHelper.setLocale(this);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        updates.resume(false);
+    }
+
+    @Override protected void onPause() {
+        updates.pause();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        updates.close();
+        super.onDestroy();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -27,7 +49,7 @@ public class FogHubAboutActivity extends Activity {
 
         View scroll = findViewById(R.id.foghub_scroll);
         scroll.setFocusable(false);
-        if (!scroll.isInTouchMode()) findViewById(R.id.foghub_about_upstream).requestFocus();
+        updates.bind();
 
         TextView version = findViewById(R.id.foghub_about_version);
         try {

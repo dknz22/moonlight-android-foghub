@@ -1,0 +1,83 @@
+name: FogHub Android release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Версия (например 12.2-foghub-beta.13)
+        required: true
+        type: string
+      notes:
+        description: 'Что нового (для переноса строки используйте \n)'
+        required: true
+        type: string
+      beta:
+        description: Тестовый выпуск (Pre-release)
+        type: boolean
+        default: true
+      mandatory:
+        description: Обязательное обновление
+        type: boolean
+        default: false
+
+concurrency:
+  group: foghub-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 45
+    env:
+      REPO: ${{ vars.RELEASE_REPOSITORY || github.repository }}
+      VERSION: ${{ inputs.version }}
+      NOTES: ${{ inputs.notes }}
+      BETA: ${{ inputs.beta }}
+      MANDATORY: ${{ inputs.mandatory }}
+      BASE_CODE: ${{ vars.PREVIOUS_VERSION_CODE || '327' }}
+      CERT_SHA256: 8962b7cfa337716aad41e93594dcd16ec69bb3e777c70d0f363c52c78010ebed
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0' 'ndk;29.0.14206865'
+      - name: Determine next version code
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: python3 .github/release.py prepare
+      - name: Test and build
+        env:
+          FOGHUB_SENTRY_DSN: ${{ secrets.FOGHUB_SENTRY_DSN }}
+        run: |
+          ./gradlew :app:testNonRootDebugUnitTest :app:assembleNonRootRelease \
+            "-PfoghubCode=$CODE" "-PfoghubVersion=$VERSION" "-PreleaseRepository=$REPO"
+      - name: Sign and validate
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -eu
+          key="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$key"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" \
+            --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out FogHub.apk app/build/outputs/apk/nonRoot/release/*-unsigned.apk
+          python3 .github/release.py verify
+      - name: Publish both assets together
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: python3 .github/release.py publish

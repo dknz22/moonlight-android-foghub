@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <lint>
+    <!-- AGP 9.4 fails to follow FogHubInputActivity to Activity. The exact
+         inheritance checks below are enforced by FogHubActivityTest. -->
+    <issue id="Instantiatable">
+        <ignore regexp=".*\b(PcView|FogHub(Catalog|Balance|Bookings|Sessions|Favorite)?Activity)`? must extend `?android\.app\.Activity`?.*" />
+    </issue>
     <issue id="InvalidPackage">
         <ignore path="**/bcpkix-jdk15on-*.jar"/>
     </issue>
