@@ -15,6 +15,13 @@ import java.util.TreeMap;
 /** The loaded window of a catalog and its scroll anchor, including after a process restart. */
 final class FogHubCatalogPages {
     private static final int MAX_LOADED_ROWS = 240;
+    static final int FAVORITE_GAMES_MODE = 12;
+
+    // The chip order differs from the server's mode numbers.
+    static int gameMode(int position) {
+        if (position == 1) return FAVORITE_GAMES_MODE;
+        return position > 1 && position <= FAVORITE_GAMES_MODE ? position - 1 : position;
+    }
 
     static final class Query {
         final FogHubApi.Endpoint endpoint;
@@ -38,8 +45,9 @@ final class FogHubCatalogPages {
             search.parameters.put("q", name);
             return search;
         }
-        Query query = new Query(FogHubApi.Endpoint.GAMES, page);
-        query.parameters.put("fields", "id,name,url_capsule_image,url_image,tags,fh_count");
+        Query query = new Query(mode == FAVORITE_GAMES_MODE ? FogHubApi.Endpoint.FAVORITE_GAMES
+                : FogHubApi.Endpoint.GAMES, page);
+        query.parameters.put("fields", "id,name,url_capsule_image,url_image,tags,fh_count,is_favorite");
         if (mode != 0) query.parameters.put("mode", String.valueOf(mode));
         if (!name.isEmpty()) query.parameters.put("name", name);
         return query;

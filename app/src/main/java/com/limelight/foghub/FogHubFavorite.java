@@ -9,6 +9,14 @@ import java.util.Objects;
 final class FogHubFavorite {
     static final int MAX_NOTE = 200;
 
+    static JSONObject gameBody(int gameId, boolean save) {
+        if (gameId <= 0) throw new IllegalArgumentException("Invalid game");
+        Map<String, Object> data = new HashMap<>();
+        data.put("id", gameId);
+        data.put("remove", !save);
+        return new JSONObject(data);
+    }
+
     // A saved PC can have an empty note. Null means the PC is outside the collection.
     static String note(JSONObject response, String field) {
         if (!response.optBoolean("is_favorite")) return null;

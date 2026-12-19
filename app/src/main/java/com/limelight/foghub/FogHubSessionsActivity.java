@@ -70,7 +70,8 @@ public final class FogHubSessionsActivity extends FogHubInputActivity {
     static final int SIGN_IN_REQUIRED = RESULT_FIRST_USER;
     static final String SESSION_REVISION = "foghub.sessionRevision";
     static final String CLOSED_SESSION = "foghub.closedSession";
-    private static final String CLOSE_TARGET = "foghub.closeTarget";
+    static final String CLOSE_TARGET = "foghub.closeTarget";
+    static final String RETURN_AFTER_CLOSE = "com.limelight.foghub.RETURN_AFTER_CLOSE";
     private static final int OPEN_PC = 1;
     private enum Screen { HISTORY, FILTERS, DETAIL, REVIEW }
 
@@ -800,6 +801,14 @@ public final class FogHubSessionsActivity extends FogHubInputActivity {
     private void confirmedClosed() {
         pendingWrite = null;
         accountChanged();
+        if (closeOnly() && RETURN_AFTER_CLOSE.equals(getIntent().getAction())) {
+            FogHubBalancePreview.shared.clear();
+            startActivity(new Intent(this, com.limelight.PcView.class)
+                    .setAction(RETURN_AFTER_CLOSE).putExtra(FogHubActivity.CHANGED_PC, pcId)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            finish();
+            return;
+        }
         if (closeOnly()) {
             setResult(RESULT_OK, FogHubActivity.withChangedPcs(new Intent(), changedPcs).putExtra(CLOSED_SESSION, sessionId));
             finish();
@@ -817,6 +826,11 @@ public final class FogHubSessionsActivity extends FogHubInputActivity {
                 .setPositiveButton(R.string.foghub_history_end, (dialog, which) -> {
                     if (screen == Screen.DETAIL && sessionId == confirmedId) closeRental();
                 }).setOnDismissListener(d -> closeDialog = null).show();
+        Button cancel = closeDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        // On newer Android versions the button panel takes focus during the first layout.
+        cancel.post(() -> {
+            if (cancel.isShown() && !cancel.isInTouchMode()) cancel.requestFocus();
+        });
     }
 
     private void closeRental() {

@@ -112,6 +112,27 @@ public class FogHubApiTest {
         assertThrows(FogHubApi.ApiException.class, () -> parse(PC_BOOKING_INFO, 200, response.toString()));
     }
 
+    @Test public void gameFavoritesArePersonalAndOnlyChangeMembership() throws Exception {
+        Request list = api.call(FAVORITE_GAMES, "player", null, Map.of("mode", "1", "name", "Dota")).request();
+        assertEquals("/gamer/game", list.url().encodedPath());
+        assertEquals("12", list.url().queryParameter("mode"));
+        assertEquals("Dota", list.url().queryParameter("name"));
+        assertThrows(IllegalArgumentException.class, () -> api.call(FAVORITE_GAMES, null, null));
+        assertRequest(SET_GAME_FAVORITE, "POST", "game/favorite", "player");
+        for (boolean save : new boolean[]{true, false}) {
+            JSONObject body = FogHubFavorite.gameBody(23, save);
+            assertEquals(2, body.length());
+            assertEquals(23, body.getInt("id"));
+            assertEquals(!save, body.getBoolean("remove"));
+            assertMutationSentOnce(SET_GAME_FAVORITE, "player", body);
+            String reply = new JSONObject().put("result", "success").put("is_favorite", save).toString();
+            assertEquals(save, parse(SET_GAME_FAVORITE, 200, reply).getBoolean("is_favorite"));
+        }
+        assertThrows(FogHubApi.ApiException.class, () -> parse(SET_GAME_FAVORITE, 200,
+                "{\"result\":\"success\",\"is_favorite\":\"true\"}"));
+        assertThrows(IllegalArgumentException.class, () -> FogHubFavorite.gameBody(0, true));
+    }
+
     @Test public void favoritePcSelectionAlwaysUsesTheSignedInPlayersList() {
         Map<String, String> filter = Map.of("gameId", "4", "region", "2", "page", "3", "mode", "0");
         Request request = api.call(FAVORITE_PCS, "player", null, filter).request();

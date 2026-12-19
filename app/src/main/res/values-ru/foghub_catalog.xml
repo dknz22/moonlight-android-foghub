@@ -53,8 +53,16 @@
         <item quantity="many">Игра есть на %1$d ПК</item>
         <item quantity="other">Игра есть на %1$d ПК</item>
     </plurals>
+    <string name="foghub_game_favorites_guest">Войдите, чтобы управлять избранными играми.</string>
+    <string name="foghub_game_favorites_empty">У вас пока нет избранных игр</string>
+    <string name="foghub_game_favorite_add">Добавить в избранное</string>
+    <string name="foghub_game_favorite_remove">Убрать из избранного</string>
+    <string name="foghub_game_favorite_added">Игра добавлена в избранное</string>
+    <string name="foghub_game_favorite_removed">Игра убрана из избранного</string>
+    <string name="foghub_game_favorite_error">Не удалось обновить избранное. Обновите карточку игры, чтобы проверить статус.</string>
     <string-array name="foghub_game_modes">
         <item>Все</item>
+        <item>Избранные</item>
         <item>Популярные</item>
         <item>Новинки</item>
         <item>Экшены</item>

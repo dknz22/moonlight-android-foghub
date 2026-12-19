@@ -72,6 +72,8 @@ public final class FogHubApi {
         NOTIFICATIONS("GET", "user/notifications", true),
         UPDATE_NOTIFICATIONS("PATCH", "user/notifications", true),
         GAMES("GET", "game", false),
+        FAVORITE_GAMES("GET", "game", true),
+        SET_GAME_FAVORITE("POST", "game/favorite", true),
         GAME_SEARCH("GET", "game/search", false),
         GAME("GET", "game/view", false),
         PCS("GET", "pc", false),
@@ -110,7 +112,7 @@ public final class FogHubApi {
         private boolean accepts(JSONObject data) {
             Object result = data.opt("result");
             if (switch (this) {
-                case GAMES, PCS, FAVORITE_PCS, GAME_SEARCH, SESSIONS, OPERATIONS, PLANS, BOOKINGS -> true;
+                case GAMES, FAVORITE_GAMES, PCS, FAVORITE_PCS, GAME_SEARCH, SESSIONS, OPERATIONS, PLANS, BOOKINGS -> true;
                 default -> false;
             }) {
                 if ((result != null && !"success".equals(result)) || !validItems(data.optJSONArray("items"))) {
@@ -166,6 +168,8 @@ public final class FogHubApi {
                             && (data.isNull("favorite_comment") || data.opt("favorite_comment") instanceof String);
                 case PC:
                     return hasId(data.optJSONObject("pc"), "id");
+                case SET_GAME_FAVORITE:
+                    return data.opt("is_favorite") instanceof Boolean;
                 case SET_PC_FAVORITE:
                     return data.opt("is_favorite") instanceof Boolean
                             && (data.isNull("comment") || data.opt("comment") instanceof String);
@@ -317,6 +321,7 @@ public final class FogHubApi {
             }
         }
         if (endpoint == Endpoint.FAVORITE_PCS) url.setQueryParameter("mode", "4");
+        if (endpoint == Endpoint.FAVORITE_GAMES) url.setQueryParameter("mode", "12");
         Request.Builder request = new Request.Builder()
                 .url(url.build())
                 .tag(Endpoint.class, endpoint)

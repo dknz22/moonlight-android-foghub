@@ -53,8 +53,16 @@
         <item quantity="one">Available on %1$d PC</item>
         <item quantity="other">Available on %1$d PCs</item>
     </plurals>
+    <string name="foghub_game_favorites_guest">Sign in to manage your favorite games.</string>
+    <string name="foghub_game_favorites_empty">No favorite games yet</string>
+    <string name="foghub_game_favorite_add">Add to favorites</string>
+    <string name="foghub_game_favorite_remove">Remove from favorites</string>
+    <string name="foghub_game_favorite_added">Game added to favorites</string>
+    <string name="foghub_game_favorite_removed">Game removed from favorites</string>
+    <string name="foghub_game_favorite_error">Could not update favorites. Refresh the game to check its status.</string>
     <string-array name="foghub_game_modes">
         <item>All</item>
+        <item>Favorites</item>
         <item>Popular</item>
         <item>New releases</item>
         <item>Action</item>

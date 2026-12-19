@@ -40,6 +40,7 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SearchView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.limelight.R;
 import com.limelight.foghub.FogHubApi.Endpoint;
@@ -79,6 +80,7 @@ final class FogHubCatalog {
     private FogHubPcLibrary library;
     private Bundle filterDraft;
     private JSONObject game;
+    private int savingGame;
     private AbsListView list;
     private View focusOnListEntry;
     private Rows adapter;
@@ -128,6 +130,7 @@ final class FogHubCatalog {
     }
 
     void gameAccountChanged() {
+        savingGame = 0;
         boolean showing = !suspended;
         close();
         gameRows = new FogHubCatalogPages();
@@ -644,6 +647,17 @@ final class FogHubCatalog {
         showEmpty(R.string.foghub_catalog_favorites_guest, true, favoriteLogin);
     }
 
+    void gameFavoriteSignIn() {
+        pendingPage = 0;
+        discardIncoming();
+        host.refresh.setAction(null);
+        showEmpty(R.string.foghub_game_favorites_guest, true, host::signInForFavorites);
+    }
+
+    private boolean favoriteGames() {
+        return FogHubCatalogPages.gameMode(mode) == FogHubCatalogPages.FAVORITE_GAMES_MODE;
+    }
+
     private void showEmpty(int title, boolean guest, Runnable action) {
         notice.removeAllViews();
         notice.setVisibility(View.VISIBLE);
@@ -786,7 +800,8 @@ final class FogHubCatalog {
         }
         FogHubCatalogPages data = incoming == null ? rows() : incoming;
         FogHubCatalogPages.Query request = page == Page.GAMES
-                ? FogHubCatalogPages.games(query, mode, number) : data.pcQuery(pcFilter, regions, number);
+                ? FogHubCatalogPages.games(query, FogHubCatalogPages.gameMode(mode), number)
+                : data.pcQuery(pcFilter, regions, number);
         if (request == null) {
             pendingPage = 0;
             discardIncoming();
@@ -936,6 +951,9 @@ final class FogHubCatalog {
         boolean unsearchedFavorites = regions.endpoint == Endpoint.FAVORITE_PCS && regions.name.isEmpty();
         int emptyMessage = page == Page.GAMES ? R.string.foghub_games_empty : unsearchedFavorites
                 ? R.string.foghub_catalog_favorites_empty : R.string.foghub_pcs_empty;
+        if (page == Page.GAMES && favoriteGames() && query.trim().isEmpty()) {
+            emptyMessage = R.string.foghub_game_favorites_empty;
+        }
         if (data.rows.isEmpty()) {
             Runnable reset = null;
             if (page == Page.PCS && (pcFilter.active() || !regions.name.isEmpty())) {
@@ -1071,6 +1089,7 @@ final class FogHubCatalog {
         detail.findViewById(R.id.foghub_tags_scroll).setVisibility(labels.getChildCount() == 0 ? View.GONE : View.VISIBLE);
         setOptional(detail.findViewById(R.id.foghub_detail_pc_count), gameCount(game));
         setOptional(detail.findViewById(R.id.foghub_description), text(game, "description"));
+        bindGameFavorite(detail.findViewById(R.id.foghub_game_favorite));
         Button find = detail.findViewById(R.id.foghub_find_computers);
         find.setOnClickListener(v -> {
             leave();
@@ -1083,6 +1102,60 @@ final class FogHubCatalog {
         if (target != null && !target.isInTouchMode()) target.requestFocus();
         ScrollView scroll = detailScroll;
         if (detailOffset != 0) scroll.post(() -> scroll.scrollTo(0, detailOffset));
+    }
+
+    private void bindGameFavorite(ImageButton button) {
+        boolean saved = game.optBoolean("is_favorite", favoriteGames());
+        button.setImageResource(saved ? R.drawable.ic_foghub_catalog_saved : R.drawable.ic_foghub_bookmark);
+        String label = host.getString(saved ? R.string.foghub_game_favorite_remove : R.string.foghub_game_favorite_add);
+        button.setContentDescription(label);
+        if (Build.VERSION.SDK_INT >= 26) button.setTooltipText(label);
+        button.setAlpha(savingGame == 0 ? 1f : 0.5f);
+        button.setOnClickListener(v -> {
+            if (savingGame != 0 || host.refresh.isBusy()) return;
+            if (!host.signedIn()) {
+                host.signInForFavorites();
+                return;
+            }
+            int id = gameId;
+            savingGame = id;
+            button.setAlpha(0.5f);
+            // Removing a row shifts page boundaries. On Back fetch around the previous anchor.
+            if (favoriteGames()) {
+                gameRows = gameRows.freshWindow();
+                gameGridState = null;
+            }
+            host.setGameFavorite(id, !saved, error -> {
+                savingGame = 0;
+                if (error == 0) {
+                    if (gameId == id && game != null) markFavorite(game, !saved);
+                    FogHubCatalogPages.Row row = gameRows.row(id);
+                    if (row != null) markFavorite(row.data, !saved);
+                    if (page == Page.GAMES && adapter != null) adapter.notifyDataSetChanged();
+                }
+                if (!suspended && page == Page.GAME && detailScroll != null) {
+                    bindGameFavorite(host.content.findViewById(R.id.foghub_game_favorite));
+                    if (gameId == id && error != 0) {
+                        status(host.getString(error), null);
+                        if (error == R.string.foghub_game_favorites_guest) {
+                            noticeButton(R.string.foghub_catalog_favorite_sign_in, host::signInForFavorites);
+                        } else noticeButton(R.string.foghub_refresh_page, this::loadGame);
+                        return;
+                    }
+                    if (gameId == id) status(null, null);
+                }
+                Toast.makeText(host, error != 0 ? error : saved ? R.string.foghub_game_favorite_removed
+                        : R.string.foghub_game_favorite_added, Toast.LENGTH_SHORT).show();
+            });
+        });
+    }
+
+    private static void markFavorite(JSONObject item, boolean saved) {
+        try {
+            item.put("is_favorite", saved);
+        } catch (org.json.JSONException impossible) {
+            throw new IllegalStateException(impossible);
+        }
     }
 
     private String name(JSONObject item, boolean isGame) {
@@ -1129,7 +1202,7 @@ final class FogHubCatalog {
         final ImageView art, pcIcon;
         final int layout;
         final View rateSeparator;
-        final ImageView mic, launcher, calendar;
+        final ImageView mic, launcher, calendar, savedGame;
         final TextView modes, merchant, bonus;
         final TextView name, details, metrics, rate, gpu, cpu;
         final View open;
@@ -1148,6 +1221,7 @@ final class FogHubCatalog {
             gpu = view.findViewById(R.id.foghub_row_gpu);
             cpu = view.findViewById(R.id.foghub_row_cpu);
             art = view.findViewById(R.id.foghub_art);
+            savedGame = view.findViewById(R.id.foghub_game_saved);
             name = view.findViewById(R.id.foghub_row_name);
             details = view.findViewById(R.id.foghub_row_details);
             metrics = view.findViewById(R.id.foghub_row_metrics);
@@ -1183,6 +1257,7 @@ final class FogHubCatalog {
             FogHubCatalogPages.Row selected = getItem(position);
             JSONObject item = selected.data;
             if (games) {
+                row.savedGame.setVisibility(item.optBoolean("is_favorite", favoriteGames()) ? View.VISIBLE : View.GONE);
                 row.name.setText(name(item, true));
                 // GridView lays out the next row from the last cell, so reserve the same caption lines in every tile.
                 row.details.setText(firstTag(item));

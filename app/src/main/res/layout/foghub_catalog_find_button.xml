@@ -1,4 +1,11 @@
-<Button xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/FogHubWalletPrimary" android:id="@+id/foghub_find_computers" android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="10dp"
-    android:layout_marginBottom="6dp" android:minHeight="52dp" android:text="@string/foghub_find_pcs" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
+    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="10dp" android:paddingBottom="6dp">
+    <Button style="@style/FogHubWalletPrimary" android:id="@+id/foghub_find_computers"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:minHeight="52dp" android:text="@string/foghub_find_pcs" />
+    <ImageButton android:id="@+id/foghub_game_favorite"
+        android:layout_width="52dp" android:layout_height="52dp" android:layout_marginStart="8dp"
+        android:background="@drawable/foghub_navigation_item" android:src="@drawable/ic_foghub_bookmark"
+        android:contentDescription="@string/foghub_game_favorite_add" />
+</LinearLayout>

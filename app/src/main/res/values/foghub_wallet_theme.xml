@@ -22,8 +22,13 @@
     </style>
 
     <style name="FogHubWalletActionBar" parent="@android:style/Widget.Material.ActionBar.Solid">
+        <item name="android:titleTextStyle">@style/FogHubBarTitle</item>
         <item name="android:background">@color/foghub_wallet_background</item>
         <item name="android:elevation">0dp</item>
+    </style>
+
+    <style name="FogHubBarTitle" parent="@android:style/TextAppearance.Material.Widget.ActionBar.Title">
+        <item name="android:textColor">@android:color/white</item>
     </style>
 
     <style name="FogHubWalletPrimary" parent="@android:style/Widget.Material.Button">

@@ -203,6 +203,10 @@ final class FogHubConnection {
         return id;
     }
 
+    synchronized long confirmedSessionId() {
+        return confirmedSessionId;
+    }
+
     synchronized boolean wasSubmitted() {
         return submitted;
     }

@@ -2,8 +2,12 @@
     <color name="foghub_window_background">#28282A</color>
 
     <style name="FogHubTheme" parent="AppBaseTheme">
+        <item name="android:actionBarStyle">@style/FogHubActionBar</item>
         <item name="android:windowBackground">@color/foghub_window_background</item>
         <item name="android:colorBackground">#28282A</item>
         <item name="android:colorAccent">#80CBC4</item>
+    </style>
+    <style name="FogHubActionBar" parent="@android:style/Widget.Material.ActionBar.Solid">
+        <item name="android:titleTextStyle">@style/FogHubBarTitle</item>
     </style>
 </resources>

@@ -10,6 +10,18 @@ import java.util.Map;
 import static org.junit.Assert.*;
 
 public class FogHubCatalogPagesTest {
+    @Test public void favoritesKeepOtherCollectionIdsAndSearchWithinThePlayersGames() {
+        assertEquals(0, FogHubCatalogPages.gameMode(0));
+        assertEquals(12, FogHubCatalogPages.gameMode(1));
+        for (int i = 2; i <= 12; i++) assertEquals(i - 1, FogHubCatalogPages.gameMode(i));
+        FogHubCatalogPages.Query query = FogHubCatalogPages.games("  X  ", 12, 2);
+        assertEquals(FogHubApi.Endpoint.FAVORITE_GAMES, query.endpoint);
+        assertEquals("12", query.parameters.get("mode"));
+        assertEquals("X", query.parameters.get("name"));
+        assertEquals("2", query.parameters.get("page"));
+        assertTrue(FogHubCatalogPages.games("", 0, 1).parameters.get("fields").contains("is_favorite"));
+    }
+
     @Test public void restoredControllerSelectionFollowsTheIdAndFallsBackIfRemoved() throws Exception {
         FogHubCatalogPages pages = new FogHubCatalogPages();
         pages.anchorRow = 1;

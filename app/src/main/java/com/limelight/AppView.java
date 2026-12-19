@@ -8,6 +8,7 @@ import java.util.List;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
 import com.limelight.foghub.FogHubSavedPcs;
+import com.limelight.foghub.FogHubAppGrid;
 import com.limelight.grid.AppGridAdapter;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
@@ -52,6 +53,7 @@ import org.xmlpull.v1.XmlPullParserException;
 
 public class AppView extends Activity implements AdapterFragmentCallbacks {
     private AppGridAdapter appGridAdapter;
+    private AbsListView displayedApps;
     private String uuidString;
     private ShortcutHelper shortcutHelper;
 
@@ -402,7 +404,8 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
         super.onCreateContextMenu(menu, v, menuInfo);
 
         AdapterContextMenuInfo info = (AdapterContextMenuInfo) menuInfo;
-        AppObject selectedApp = (AppObject) appGridAdapter.getItem(info.position);
+        AppObject selectedApp = (AppObject) displayedApps.getItemAtPosition(info.position);
+        if (selectedApp == null) return;
 
         menu.setHeaderTitle(selectedApp.app.getAppName());
 
@@ -447,7 +450,8 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
     @Override
     public boolean onContextItemSelected(MenuItem item) {
         AdapterContextMenuInfo info = (AdapterContextMenuInfo) item.getMenuInfo();
-        final AppObject app = (AppObject) appGridAdapter.getItem(info.position);
+        final AppObject app = (AppObject) displayedApps.getItemAtPosition(info.position);
+        if (app == null) return false;
         switch (item.getItemId()) {
             case START_WITH_QUIT:
                 // Display a confirmation dialog first
@@ -565,6 +569,7 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
             public void run() {
                 boolean updated = false;
 
+                boolean firstLoad = appGridAdapter.getCount() == 0;
                 // First handle app updates and additions
                 for (NvApp app : appList) {
                     boolean foundExistingApp = false;
@@ -628,6 +633,9 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
 
                 if (updated) {
                     appGridAdapter.notifyDataSetChanged();
+                    if (firstLoad && displayedApps != null && displayedApps.getAdapter() instanceof FogHubAppGrid grid) {
+                        grid.selectApp(displayedApps);
+                    }
                 }
             }
         });
@@ -641,12 +649,18 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
 
     @Override
     public void receiveAbsListView(AbsListView listView) {
-        listView.setAdapter(appGridAdapter);
+        displayedApps = listView;
+        listView.setAdapter(fogHubHost ? FogHubAppGrid.wrap(this, appGridAdapter) : appGridAdapter);
         listView.setOnItemClickListener(new OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> arg0, View arg1, int pos,
                                     long id) {
-                AppObject app = (AppObject) appGridAdapter.getItem(pos);
+                if (pos == 0 && arg0.getAdapter() instanceof FogHubAppGrid grid) {
+                    grid.openConfirmation();
+                    return;
+                }
+                AppObject app = (AppObject) arg0.getItemAtPosition(pos);
+                if (app == null) return;
 
                 // Only open the context menu if something is running, otherwise start it
                 if (lastRunningAppId != 0) {
@@ -659,6 +673,7 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
         UiHelper.applyStatusBarPadding(listView);
         registerForContextMenu(listView);
         listView.requestFocus();
+        if (listView.getAdapter() instanceof FogHubAppGrid grid) grid.selectApp(listView);
     }
 
     public static class AppObject {

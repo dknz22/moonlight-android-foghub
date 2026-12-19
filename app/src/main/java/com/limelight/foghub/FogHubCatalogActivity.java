@@ -178,6 +178,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
         tabBody = new FrameLayout(this);
         if (hasHome()) {
             catalogBar = new android.widget.Toolbar(this);
+            catalogBar.setTitleTextColor(android.graphics.Color.WHITE);
             root.addView(catalogBar, -1, -2);
             setActionBar(catalogBar);
             getActionBar().setDisplayHomeAsUpEnabled(true);
@@ -313,6 +314,14 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
         return tabs != null && tabs.handleShoulder(event) || super.dispatchKeyEvent(event);
     }
 
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (hasHome() && FogHubSessionsActivity.RETURN_AFTER_CLOSE.equals(intent.getAction())) {
+            invalidatePc(intent.getIntExtra(FogHubActivity.CHANGED_PC, 0));
+            if (!showingHome()) returnHome();
+        }
+    }
+
     private void returnHome() {
         if (!hasHome()) {
             finish();
@@ -326,6 +335,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
         visitedCatalog = false;
         catalogBar.setVisibility(View.GONE);
         homeContainer.setVisibility(View.VISIBLE);
+        tabs.setVisibility(View.VISIBLE);
         tabs.select(FogHubTabs.HOME);
         if (!tabs.isInTouchMode()) tabs.item(FogHubTabs.HOME).requestFocus();
         invalidateOptionsMenu();
@@ -429,6 +439,39 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
         fetch(endpoint, query, (data, token) -> done.accept(data), error);
     }
 
+    void signInForFavorites() {
+        startActivityForResult(new Intent(this, FogHubActivity.class)
+                .putExtra(FogHubActivity.FOR_SIGN_IN, true), FAVORITES);
+    }
+
+    // Writes must survive navigation away from the card. Serialize them with subsequent catalog reads.
+    void setGameFavorite(int id, boolean save, Consumer<Integer> completed) {
+        String owner = session.revision();
+        worker.execute(() -> {
+            int message = R.string.foghub_game_favorite_error;
+            try {
+                String token = session.read();
+                if (!TextUtils.equals(owner, session.revision())) return;
+                if (token == null) message = R.string.foghub_game_favorites_guest;
+                else {
+                    JSONObject result = FogHubApi.parse(FogHubApi.get().call(Endpoint.SET_GAME_FAVORITE,
+                            token, FogHubFavorite.gameBody(id, save)).execute());
+                    if (result.optBoolean("is_favorite") == save) message = 0;
+                }
+            } catch (IOException failure) {
+                if (failure instanceof ApiException api && api.status == 401) {
+                    message = R.string.foghub_game_favorites_guest;
+                }
+            }
+            int result = message;
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed() && TextUtils.equals(owner, session.revision())) {
+                    completed.accept(result);
+                }
+            });
+        });
+    }
+
     <T> void compute(Endpoint scope, Supplier<T> work, Consumer<T> done) {
         cancelRead();
         int request = generation;
@@ -454,8 +497,8 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
         int request = generation;
         boolean favorites = endpoint == Endpoint.FAVORITE_PCS;
         Consumer<Runnable> finish = catalogResult(request, endpoint);
-        Runnable login = favorites ? () -> catalog.favoriteSignIn(() -> startActivityForResult(
-                new Intent(this, FogHubActivity.class).putExtra(FogHubActivity.FOR_SIGN_IN, true), FAVORITES)) : this::signIn;
+        Runnable login = favorites ? () -> catalog.favoriteSignIn(this::signInForFavorites)
+                : endpoint == Endpoint.FAVORITE_GAMES ? catalog::gameFavoriteSignIn : this::signIn;
         worker.execute(() -> {
             Call call = null;
             try {
@@ -625,6 +668,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
             return;
         }
         if (request == PICK_APPS) {
+            if (showingHome()) return;
             screen = Screen.BROWSE;
             if (!stopped) catalog.showCurrent();
             return;
@@ -936,7 +980,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
                         deliver(request, () -> {
                             if (connection != task) return;
                             releaseConnection();
-                            openApps(host);
+                            openApps(host, sessionId);
                         });
                     } catch (IOException | RuntimeException failure) {
                         deliver(request, () -> {
@@ -1004,7 +1048,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
                     if (outcome == null) {
                         Toast.makeText(getApplicationContext(), R.string.foghub_connected, Toast.LENGTH_SHORT).show();
                         markRentalChanged();
-                        if (host != null && visible) openApps(host);
+                        if (host != null && visible) openApps(host, task.confirmedSessionId());
                         else beginRecovery();
                     } else if (outcome instanceof FogHubConnection.RentalClosed ended) {
                         rentalClosed(ended.sessionId);
@@ -1055,11 +1099,14 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
         }
     };
 
-    private void openApps(ComputerDetails host) {
+    private void openApps(ComputerDetails host, long sessionId) {
         if (!visible || isFinishing()) return;
         cancelRecheck();
         Intent apps = new Intent(this, AppView.class).putExtra(AppView.NAME_EXTRA, host.name)
                 .putExtra(AppView.UUID_EXTRA, host.uuid).putExtra(AppView.FOGHUB_HOST_EXTRA, true);
+        if (sessionId > 0 && selectionOwner != null && selectionOwner.equals(session.revision())) {
+            apps.putExtras(FogHubSessionsActivity.forClose(this, pcId, sessionId, selectionOwner));
+        }
         if (fromPcShortcut()) {
             startActivity(apps);
             finish();
@@ -1378,6 +1425,7 @@ public class FogHubCatalogActivity extends FogHubInputActivity implements FogHub
         super.onConfigurationChanged(config);
         UiHelper.setLocale(this);
         if (screen == Screen.BROWSE) catalog.configurationChanged();
+        if (content == null) return; // Home can be shown before the catalog has been opened.
         LinearLayout columns = content.findViewById(R.id.foghub_quote_columns);
         if (columns != null) FogHubRentalViews.fitFeatures(columns);
     }
